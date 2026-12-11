@@ -248,9 +248,10 @@ else
   SCRATCH=".build"
   OTHER_SCRATCH=".build/other-arch"
   SWIFT_ARGS=()
+  for flag in ${YAB_SWIFTC_EXTRA:-}; do SWIFT_ARGS+=(-Xswiftc "$flag"); done
   SOURCE_MANIFEST="$SCRATCH/source-inputs-$CONFIG.json"
   python3 scripts/runs/build_cache.py prepare-sources "$SOURCE_MANIFEST"
-  compile -c "$CONFIG"
+  compile -c "$CONFIG" ${SWIFT_ARGS[@]+"${SWIFT_ARGS[@]}"}
   python3 scripts/runs/build_cache.py record-sources "$SOURCE_MANIFEST"
 fi
 # Swift Build and native SwiftPM use different product layouts. Ask the
