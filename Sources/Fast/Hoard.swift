@@ -640,7 +640,13 @@ final class Hoard: ObservableObject {
             unseen = false
             return
         }
-        place == .side ? allDownloads() : toggle(place)
+        // The column's corner is Arc's Library button: the Library, in the
+        // column, its Downloads among its sections (LibraryColumn).
+        if place == .side {
+            browser?.toggleLibrary()
+        } else {
+            toggle(place)
+        }
     }
 
     /// A button's list or cards up, or down if they were.
@@ -1258,7 +1264,7 @@ struct HoardButton: View {
         }
         // The column's says what a click does beside it, under its cards.
         // With nothing downloaded there are no cards, and the tip is its own.
-        .keyTip(place == .side ? (hoard.anything ? "" : "All Downloads") : "Downloads", shortcut: "Show Downloads")
+        .keyTip(place == .side ? "Library" : "Downloads", shortcut: place == .side ? nil : "Show Downloads")
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
             lastFrame = frame
             if Store.testing { hoard.buttonFrames[reportID] = (place, frame) }

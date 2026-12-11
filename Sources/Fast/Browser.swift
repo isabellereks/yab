@@ -108,6 +108,11 @@ final class Browser: NSObject, ObservableObject, Relaying {
     var spaces: [Space] = Spaces.read() {
         willSet { relay.send(\.spaces, newValue) }
     }
+    /// Arc's Library, in the column in place of the space (LibraryColumn):
+    /// nil while the column shows the space.
+    var library: LibrarySection? = nil {
+        willSet { relay.send(\.library, newValue) }
+    }
     /// What the field searches with: the space on screen's own engine, or
     /// Settings › Search's while it has none (Space.search).
     var searchEngine: EngineChoice { spaces.first { $0.id == spaceID }?.engine ?? .global }
@@ -1015,7 +1020,7 @@ final class Browser: NSObject, ObservableObject, Relaying {
         // Element fullscreen uses WebKit's own window. Keep this source
         // window's room, placeholder and chrome unchanged for its return.
         guard prefs.sidebar else { return 0 }
-        return sidePull ?? (prefs.sideShut ? 0 : prefs.sideWidth)
+        return sidePull ?? (prefs.sideShut ? 0 : columnWide)
     }
 
     /// The address field, raised over a page by ⌘L. With no tab in front,
@@ -5431,7 +5436,10 @@ final class Browser: NSObject, ObservableObject, Relaying {
         while list.count > 12, let first = list.first, first.batch == nil || first.batch != latest {
             list.removeFirst()
         }
-        didClose(Set(list.map(\.id)).subtracting(ghosts.map(\.id)))
+        let closed = Set(list.map(\.id)).subtracting(ghosts.map(\.id))
+        didClose(closed)
+        // And onto the Library's Archived Tabs, which keep them for months.
+        if !closed.isEmpty, windowPurpose == .normal { LibraryArchive.shared.add(list.filter { closed.contains($0.id) }) }
         ghosts = list
         tidied.removeAll { kept in clearedEmptyFolders[kept] == nil && !ghosts.contains { $0.batch == kept } }
     }

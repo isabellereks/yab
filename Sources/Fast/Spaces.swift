@@ -753,6 +753,8 @@ extension Browser {
     /// (SpacePull), and hand it over themselves.
     func switchSpace(to id: UUID, washed: Bool = false) {
         guard windowPurpose == .normal else { return }
+        // Another space puts the Library away, as Arc's does.
+        if library != nil { library = nil }
         // Mail's space is gone in and out of with spaces off too (MailSpace).
         let mail = id == Space.mailID || spaceID == Space.mailID
         // A Blank Window stays in the space it signs in as, unless that

@@ -289,7 +289,8 @@ struct SideBar: View {
             if ColumnKit.on {
                 ColumnPagesHost(browser: browser, lead: lead, footRoom: pagesFootRoom, top: max(0, lead - SideBar.margin),
                                 foot: pagesFootRoom > 0, grain: tone == nil ? 0 : prefs.grain)
-                    .opacity(browser.inMail ? 0 : 1)
+                    .opacity(browser.inMail || browser.library != nil ? 0 : 1)
+                    .allowsHitTesting(browser.library == nil)
                     .modifier(HoardHush(hoard: browser.hoard))
             }
 
@@ -317,17 +318,17 @@ struct SideBar: View {
                             .frame(width: Metrics.sideLights, alignment: .leading)
                             .opacity(browser.stillLights || browser.titleLights ? 0 : 1)
                             .allowsHitTesting(!browser.titleLights)
-                        if columnDoored {
+                        if columnDoored, browser.library == nil {
                             ColumnDoor(browser: browser, prefs: prefs)
                                 .environment(\.doorSize, .header)
                                 .padding(.leading, ColumnHead.doorX() - SideBar.margin - Metrics.sideLights)
                         }
                         Spacer(minLength: 0)
-                        headDoors
+                        if browser.library == nil { headDoors }
                     } else {
-                        headDoors
+                        if browser.library == nil { headDoors }
                         Spacer(minLength: 0)
-                        if columnDoored {
+                        if columnDoored, browser.library == nil {
                             ColumnDoor(browser: browser, prefs: prefs)
                                 .environment(\.doorSize, .header)
                         }
@@ -340,10 +341,10 @@ struct SideBar: View {
                 .zIndex(1)
                 // The address over the page: the pins come up to the
                 // column's margin under the doors, as the plate does.
-                .padding(.bottom, browser.sidePlated || browser.inMail ? 0 : -SidePlate.lift)
+                .padding(.bottom, browser.sidePlated || browser.inMail || browser.library != nil ? 0 : -SidePlate.lift)
 
                 // The address, when nothing over the page has it.
-                if browser.sidePlated, !ColumnKit.cut.contains("plate") {
+                if browser.sidePlated, browser.library == nil, !ColumnKit.cut.contains("plate") {
                     Group {
                         if let tab = plateTab {
                             // Still the last turn's answer as it is made.
@@ -360,7 +361,7 @@ struct SideBar: View {
                     .zIndex(1)
                 }
 
-                if shownPins > 0 {
+                if shownPins > 0, browser.library == nil {
                     Group {
                         // The AppKit column draws the pins itself, in each
                         // space's page (ColumnPage): their room is kept here.
@@ -388,7 +389,7 @@ struct SideBar: View {
 
                 // The private window names itself where a normal window
                 // names its space, below the address and above its tabs.
-                if named {
+                if named, browser.library == nil {
                     Group {
                         if ColumnKit.on {
                             Color.clear.frame(height: SideBar.row)
@@ -440,8 +441,8 @@ struct SideBar: View {
                 .overlay { ColumnBlur(ends: ends, top: max(0, lead - SideBar.margin), foot: footRoom > 0, grain: tone == nil ? 0 : prefs.grain, radius: ColumnEnds.pinsBlur, footRoom: footRoom) }
                 // In mail's space the column is mail's own (MailColumn):
                 // its one page is no row to show.
-                .frame(maxHeight: browser.inMail ? 0 : lead + rowsEnd - rowsLine + footRoom)
-                .opacity(browser.inMail ? 0 : 1)
+                .frame(maxHeight: browser.inMail || browser.library != nil ? 0 : lead + rowsEnd - rowsLine + footRoom)
+                .opacity(browser.inMail || browser.library != nil ? 0 : 1)
                 // Under the downloads, while they stand over it.
                 .modifier(HoardHush(hoard: browser.hoard))
                 // Up to the window's top, under the pins, the address and
@@ -501,11 +502,20 @@ struct SideBar: View {
                 BandRoom(room: browser.player.room, visible: prefs.showsPlayer, edge: browser.bandEdge)
                 if !ColumnKit.cut.contains("foot") {
                     SideFoot(browser: browser, prefs: prefs, hoard: browser.hoard)
+                        .opacity(browser.library == nil ? 1 : 0)
+                        .allowsHitTesting(browser.library == nil)
                 }
             }
             .overlayPreferenceValue(UpdateMarks.Key.self) {
                 UpdateNoteInColumn(marks: $0, prefs: prefs)
                     .modifier(HoardHush(hoard: browser.hoard))
+            }
+        }
+        // Arc's Library over the whole column, the lights left in their corner.
+        .overlay {
+            if browser.library != nil, !browser.inMail {
+                LibraryColumn(browser: browser)
+                    .transition(.opacity)
             }
         }
         .modifier(SidebarTypography())
@@ -4414,7 +4424,7 @@ struct StretchedColumn: ViewModifier {
             // with no curve of its own for each place and size it has, all
             // set going in the let-go's frame.
             .transaction { if $0.stretchBack { $0.animation = nil } }
-            .frame(width: max(prefs.sideWidth, browser.sidePull ?? 0))
+            .frame(width: max(browser.columnWide, browser.sidePull ?? 0))
     }
 }
 
