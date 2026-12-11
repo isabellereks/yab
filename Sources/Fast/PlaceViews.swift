@@ -170,8 +170,18 @@ struct PlaceView: View {
         }
     }
 
+    /// The places drawn as a list beside a preview, which the Arc card
+    /// dresses as its own rows (Preferences.arcField).
+    static func arcDressed(_ place: FieldPlace) -> Bool {
+        place != .emoji && place != .selection && place != .mail && place != .clipboard
+    }
+    /// The Arc card is on: rows as Arc's Command Bar draws them.
+    private var arc: Bool { browser.prefs.compactField && browser.prefs.arcField && !browser.windowPurpose.isPrivate(active: (browser.fieldGuest ?? browser.active)?.shy) }
+    @Environment(\.colorScheme) private var scheme
+
     private func row(_ item: PlaceItem, chosen: Bool) -> some View {
-        HStack(spacing: Omnibox.gap) {
+        let lit = arc && chosen
+        return HStack(spacing: Omnibox.gap) {
             PlaceTileView(tile: item.tile, meter: browser.hoard.meter)
             if place == .files, browser.query.form?.file?.multiple == true {
                 Image(systemName: browser.fileSelected.contains(String(item.id.dropFirst(5))) ? "checkmark.circle.fill" : "circle")
@@ -180,8 +190,8 @@ struct PlaceView: View {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
                     Text(marked(item.title))
-                        .font(.system(size: 13.5))
-                        .foregroundStyle(Palette.ink)
+                        .font(arc ? Omnibox.arcRowFace : .system(size: 13.5))
+                        .foregroundStyle(lit ? Color.white : Palette.ink)
                         .lineLimit(1)
                         // A thread's name reads from its start; a page's keeps its site at the end.
                         .truncationMode(item.what.isThread ? .tail : .middle)
@@ -213,7 +223,7 @@ struct PlaceView: View {
                 } else if !item.source.isEmpty {
                     Text(marked(item.source))
                         .font(.system(size: 11.5))
-                        .foregroundStyle(Palette.muted)
+                        .foregroundStyle(lit ? Color.white.opacity(0.8) : Palette.muted)
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
@@ -224,7 +234,11 @@ struct PlaceView: View {
         .padding(.horizontal, Omnibox.gutter - Omnibox.inset)
         .frame(height: item.source.isEmpty ? Omnibox.rowHeight : Omnibox.rowHeight + 8)
         .background {
-            if chosen {
+            if lit {
+                // Arc's chosen row: the space's color, white words on it.
+                RoundedRectangle(cornerRadius: Omnibox.arcRowCorner, style: .continuous)
+                    .fill(Omnibox.spaceTone(browser, dark: scheme == .dark))
+            } else if chosen {
                 RoundedRectangle(cornerRadius: Radius.surface, style: .continuous).fill(Omnibox.chosenFill)
             }
         }

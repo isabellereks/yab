@@ -19,7 +19,12 @@ import QuartzCore
 /// a SwiftUI animation here would be a main-thread commit every frame.
 final class FieldWords: NSView {
     /// The field's own face, size and placeholder gray.
-    static let font = NSFont.systemFont(ofSize: 20)
+    static let plain = NSFont.systemFont(ofSize: 20)
+    /// Arc's Command Bar's words (Preferences.arcField), measured 2026-12-07.
+    static let arcFont = NSFont.systemFont(ofSize: 18, weight: .medium) // design: Arc's command bar, 179 across
+    /// Set by the field as it updates: the Arc card's face or the field's own.
+    @MainActor static var arc = false
+    @MainActor static var font: NSFont { arc ? arcFont : plain }
     static let faint: Float = 0.3
 
     /// How long the letters take to move, and the curve things arrive on.
@@ -433,7 +438,7 @@ final class FieldWords: NSView {
         let scale = scale
         var ink: CGColor = Palette.NS.ink.cgColor
         effectiveAppearance.performAsCurrentDrawingAppearance { ink = Palette.NS.ink.cgColor }
-        let key = "\(character)|\(scale)|\(ink.components ?? [])"
+        let key = "\(character)|\(scale)|\(ink.components ?? [])|\(Self.font.pointSize)"
         if let made = pictures[key] { return made }
         let size = Self.box(character)
         guard let context = CGContext(

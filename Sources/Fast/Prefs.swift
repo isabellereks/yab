@@ -459,6 +459,20 @@ final class Preferences: ObservableObject, Relaying {
             }
         }
     }
+    /// The compact card drawn as Arc's Command Bar: wider, its rows taller,
+    /// a glass at its head and a line under the field, every open tab
+    /// "Switch to Tab" with an arrow on a plate. Read only with
+    /// `compactField`.
+    var arcField: Bool {
+        willSet { relay.send(\.arcField, newValue) }
+        didSet {
+            guard arcField != oldValue else { return }
+            store.set(arcField, forKey: "field.arc")
+            for browser in BrowserWindows.shared.browsers where browser.prefs.arcField != arcField {
+                browser.prefs.arcField = arcField
+            }
+        }
+    }
     var glyph: Glyph {
         willSet { relay.send(\.glyph, newValue) }
         didSet { store.set(glyph.rawValue, forKey: "tabs.glyph") }
@@ -1145,6 +1159,7 @@ final class Preferences: ObservableObject, Relaying {
         spaceDots = store.bool(forKey: "spaces.dots")
         spaceNames = store.object(forKey: "spaces.names") as? Bool ?? true
         compactField = store.bool(forKey: "field.compact")
+        arcField = store.bool(forKey: "field.arc")
         sideFlank = store.string(forKey: "sidebar.flank").flatMap(Flank.init) ?? .left
         addressBar = store.bool(forKey: "addressbar")
         peekAddress = store.bool(forKey: "peek.address")

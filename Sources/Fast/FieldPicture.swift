@@ -3,8 +3,14 @@ import AppKit
 
 // design: file, the field drawn in miniature at its own sizes (Omnibox.swift's points), over the space's look, for the menu's pictures
 
-/// Full or Compact: a menu as Window's is, whose answers are pictures of
-/// the field over the space's own look, the chosen one small beside its
+/// The field's three ways: the box, the compact card, and the card drawn as
+/// Arc's Command Bar (Preferences.arcField).
+enum FieldStyle: String, Hashable {
+    case full, compact, arc
+}
+
+/// Full, Compact or Arc: a menu as Window's is, whose answers are pictures
+/// of the field over the space's own look, the chosen one small beside its
 /// name in the row.
 struct FieldMenu: View {
     @ObservedObject var prefs: Preferences
@@ -12,20 +18,33 @@ struct FieldMenu: View {
     @State private var pictures = Pictures()
 
     var body: some View {
-        PictureMenu(title: "Field", options: [("Full", false, picture(false)), ("Compact", true, picture(true))],
+        PictureMenu(title: "Field", options: [("Full", FieldStyle.full, picture(.full)),
+                                              ("Compact", .compact, picture(.compact)),
+                                              ("Arc", .arc, picture(.arc))],
                     small: NSSize(width: 30, height: 19),
-                    notes: [false: "A big box with sections and actions",
-                            true: "A small card with the top results"],
-                    selection: $prefs.compactField)
+                    notes: [.full: "A big box with sections and actions",
+                            .compact: "A small card with the top results",
+                            .arc: "A wide bar, as Arc's"],
+                    selection: style)
+    }
+
+    /// The two settings as one choice.
+    private var style: Binding<FieldStyle> {
+        Binding {
+            prefs.compactField ? (prefs.arcField ? .arc : .compact) : .full
+        } set: { style in
+            prefs.arcField = style == .arc
+            prefs.compactField = style != .full
+        }
     }
 
     /// Drawn once for what it shows, as Window's pictures are: half the
     /// size it is drawn at, so its lines stay sharp.
-    private func picture(_ compact: Bool) -> NSImage {
+    private func picture(_ style: FieldStyle) -> NSImage {
         let paint = SpacePaint(prefs)
-        let key = ["\(compact)", scheme == .dark ? "dark" : "light", paint.swatch, paint.color, "\(paint.grain)"].joined(separator: " ")
+        let key = [style.rawValue, scheme == .dark ? "dark" : "light", paint.swatch, paint.color, "\(paint.grain)"].joined(separator: " ")
         if let kept = pictures.kept[key] { return kept }
-        let renderer = ImageRenderer(content: FieldPicture(prefs: prefs, compact: compact).environment(\.colorScheme, scheme))
+        let renderer = ImageRenderer(content: FieldPicture(prefs: prefs, style: style).environment(\.colorScheme, scheme))
         renderer.scale = 2
         let image = renderer.nsImage ?? NSImage()
         image.size = NSSize(width: 66, height: 42)
@@ -46,7 +65,7 @@ struct FieldMenu: View {
 /// so the field's line is at one height in the two.
 struct FieldPicture: View {
     @ObservedObject var prefs: Preferences
-    let compact: Bool
+    let style: FieldStyle
     @Environment(\.colorScheme) private var scheme
 
     /// Window's picture's size (WindowPicture), its window 1200 points wide.
@@ -63,7 +82,11 @@ struct FieldPicture: View {
             FieldWallpaper(light: Color(nsColor: paint.color(dark: false)),
                            deep: Color(nsColor: paint.color(dark: false).blended(withFraction: 0.5, of: paint.color(dark: true)) ?? paint.color(dark: true)))
             Group {
-                if compact { card(paint: paint, dark: dark) } else { box(dark: dark) }
+                switch style {
+                case .full: box(dark: dark)
+                case .compact: card(paint: paint, dark: dark)
+                case .arc: arcBar(paint: paint, dark: dark)
+                }
             }
             .frame(width: Self.room.width, height: Self.room.height, alignment: .topLeading)
             .scaleEffect(scale, anchor: .topLeading)
@@ -136,6 +159,41 @@ struct FieldPicture: View {
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .shadow(color: .black.opacity(dark ? 0.45 : 0.18), radius: 22, y: 10)
         .offset(x: 330, y: 122)
+    }
+
+    /// Arc: the bar, 766 wide, its field 63 with the glass at its head and
+    /// a line under it, five rows on a 50 pitch inside 9, corner 12.
+    private func arcBar(paint: SpacePaint, dark: Bool) -> some View {
+        let ink = dark ? Color.white : Color.black
+        let height: CGFloat = 63 + 5 * 50 + 18
+        return ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(dark ? Color(white: 0.2) : .white)
+            Circle().strokeBorder(ink.opacity(0.7), lineWidth: 3)
+                .frame(width: 16, height: 16).offset(x: 24, y: 24)
+            bar(x: 54, y: 32, width: 200, height: 24, ink.opacity(0.35))
+            Rectangle().fill(ink.opacity(0.1)).frame(width: 766, height: 1).offset(y: 63)
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .fill(Color(nsColor: paint.color(dark: dark)).opacity(0.9))
+                .frame(width: 748, height: 46)
+                .offset(x: 9, y: 74)
+            ForEach(Array([260, 120, 230, 210, 140].enumerated()), id: \.offset) { index, width in
+                let y = 72 + CGFloat(index) * 50 + 25
+                tile(y: y, index == 0 ? Color.white : ink)
+                bar(x: 54, y: y, width: CGFloat(width), height: 16, index == 0 ? Color.white.opacity(0.9) : ink.opacity(0.55))
+                if index < 4 {
+                    bar(x: 610, y: y, width: 90, height: 14, index == 0 ? Color.white.opacity(0.9) : ink.opacity(0.3))
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(index == 0 ? Color.white : ink.opacity(0.1))
+                        .frame(width: 24, height: 24).offset(x: 714, y: y - 12)
+                }
+            }
+        }
+        .frame(width: 766, height: height, alignment: .topLeading)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(ink.opacity(0.15), lineWidth: 1))
+        .shadow(color: .black.opacity(dark ? 0.45 : 0.18), radius: 22, y: 10)
+        .offset(x: 217, y: 122)
     }
 
     /// The box's foot: Yab's round menu and Invite a Friend on the left,
