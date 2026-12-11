@@ -1213,6 +1213,11 @@ final class Favicons {
                 }
             }
             if sizes == "any" || type.contains("svg") || (!written && url.pathExtension.lowercased() == "svg") { score = 35 }
+            // As Arc (Chromium) picks: the site's own favicon, padding and
+            // all, ahead of a touch icon drawn edge to edge for a home
+            // screen; a mask icon is a stencil, never a favicon.
+            if rel.contains("apple-touch") { score = min(score, 15) } // design: below a plain icon's 25
+            if rel.contains("mask") { score = 5 } // design: last before favicon.ico
             if written { score = 60 }
             if scheme != .any { score += 40 }
             if entry["set"] == "1", !rel.contains("apple-touch"), !rel.contains("mask") { score += 100 }
@@ -1464,8 +1469,9 @@ struct Mark: View {
     let letter: String
     var size: CGFloat = 16
     var dim = false
-    /// Its corner: a fifth of its side, or concentric with what it stands
-    /// in (a tab across the top's, less the inset all round).
+    /// Its corner where it is cut to one: concentric with what it stands in
+    /// (a tab across the top's, less the inset all round). A site's icon is
+    /// otherwise drawn as the site made it, uncut, as Arc draws favicons.
     var corner: CGFloat? = nil
     @Environment(\.tone) private var tone
 
@@ -1478,7 +1484,13 @@ struct Mark: View {
                     .resizable()
                     .interpolation(.high)
                     .frame(width: size, height: size)
-                    .clipShape(RoundedRectangle(cornerRadius: corner ?? size * 0.22, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: corner ?? 0, style: .continuous))
+            } else if let tone, !tone.glass {
+                // No icon, on a color: a plain square a shade deeper than
+                // the color, no letter, as Arc draws a site with none.
+                RoundedRectangle(cornerRadius: corner ?? size * 0.22, style: .continuous)
+                    .fill(Color(nsColor: Palette.shades(tone).back))
+                    .frame(width: size, height: size)
             } else {
                 Text(letter)
                     .font(.system(size: size * 0.56, weight: .medium))
