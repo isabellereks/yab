@@ -51,14 +51,14 @@ enum Density: String, CaseIterable, Identifiable {
     var markGap: CGFloat { self == .compact ? 8 : 10 }
     /// The cross's slot's inset from a row's end (the cross is RowPlate's).
     var endInset: CGFloat { self == .compact ? 7 : 11 }
-    /// A pin's height (Arc's is 45), and the gap between pins: the
-    /// column's own 8 at either density, not Arc's wider one.
+    /// A pin's height (Arc's is 45), and the gap between pins: Arc's 9
+    /// (measured beside Yab in one screenshot, 2026-12-06), 8 when compact.
     var pin: CGFloat { self == .compact ? 34 : 45 }
-    var pinGap: CGFloat { 8 }
-    /// The address plate's height, and the gap under it before the pins,
-    /// the same 8.
+    var pinGap: CGFloat { self == .compact ? 8 : 9 }
+    /// The address plate's height, and the gap under it before the pins:
+    /// Arc's 10, 8 when compact.
     var plate: CGFloat { self == .compact ? 34 : 36 }
-    var plateBelow: CGFloat { 8 }
+    var plateBelow: CGFloat { self == .compact ? 8 : 10 }
     /// A tab across the top: the lit ground of a row of the column, 34 as
     /// Arc's (a comfortable row's 36 less its point of air each side), a
     /// compact row's 28 (alpha report, Wilford, 2026-10-28).
