@@ -1166,7 +1166,8 @@ struct SidePlate: View {
 
         // The link and the sliders fade in about as long as Arc's take; the
         // sliders stay with their panel up, a dot or a call to show.
-        let up = near || hovering || ticked || card.openFor == tab.id || boostEditor.owns(tab)
+        // Only over the plate itself, as Arc's: not anywhere in the column.
+        let up = hovering || ticked || card.openFor == tab.id || boostEditor.owns(tab)
         let blocker = paused && up
         let live: String? = camera ? "video" : microphone ? "mic" : nil
         // A window kept back: "Window blocked" where the link stands (WindowChip).
@@ -1180,7 +1181,7 @@ struct SidePlate: View {
 
         // The site's own inset is under the doors' cover too.
         let plate = name(cut: max(0, cover - 10))
-            .padding(.leading, asking ? PlateGlass.lead : 10)
+            .padding(.leading, asking ? PlateGlass.lead : 13) // design: Arc's address inset, measured 2026-12-06
             .padding(.trailing, 10) // design: the site's own inset, the glass only ever on its left
             .frame(maxWidth: .infinity, alignment: .leading)
             .mask {
@@ -1444,9 +1445,16 @@ private struct PlateGround: View {
     let frosted: Bool
     @Environment(\.tone) private var tone
 
+    /// Arc's URL bar on a light column is white laid over it, lighter than
+    /// the column, not pressed into it (measured 2026-12-07: about 0.37).
+    private var fill: Color {
+        guard let tone, tone.scheme != .dark, !tone.glass else { return Palette.resting(on: tone, hovering: hovering) }
+        return .white.opacity(hovering ? 0.5 : 0.37) // design: Arc's URL bar, measured 2026-12-07
+    }
+
     var body: some View {
         RoundedRectangle(cornerRadius: SidePlate.corner, style: .continuous)
-            .fill(Palette.resting(on: tone, hovering: hovering))
+            .fill(fill)
             .background {
                 if frosted { PlateBlur(corner: SidePlate.corner) }
             }
