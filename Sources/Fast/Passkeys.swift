@@ -320,7 +320,9 @@ final class Passkeys: NSObject {
             // (GitHub's and Google's older security keys).
             if let appid = body["appid"] as? String, !appid.isEmpty { key.appID = appid }
             // Security-key PRF is weak-linked; an OS check alone cannot prove its accessors exist.
+            #if !YAB_OLD_SDK // Xcode 26.3's macOS 26.2 SDK has no security-key PRF.
             if #available(macOS 26.4, *), #_hasSymbol(key.prf) { key.prf = prf }
+            #endif
             requests.append(key)
         }
         return requests
@@ -373,9 +375,11 @@ final class Passkeys: NSObject {
             key.excludedCredentials = excluded.map {
                 ASAuthorizationSecurityKeyPublicKeyCredentialDescriptor(credentialID: $0.id, transports: $0.transports)
             }
+            #if !YAB_OLD_SDK // Xcode 26.3's macOS 26.2 SDK has no security-key PRF.
             if #available(macOS 26.4, *), #_hasSymbol(key.prf) {
                 key.prf = Passkeys.prfRegistration(body["prf"])
             }
+            #endif
             requests.append(key)
         }
         return requests
@@ -679,9 +683,11 @@ extension Passkeys: ASAuthorizationControllerDelegate, ASAuthorizationController
                 attachment: attachment == .platform ? "platform" : "cross-platform"
             )
             var prf = (credential as? ASAuthorizationPlatformPublicKeyCredentialAssertion)?.prf
+            #if !YAB_OLD_SDK // Xcode 26.3's macOS 26.2 SDK has no security-key PRF.
             if #available(macOS 26.4, *), prf == nil,
                let key = credential as? ASAuthorizationSecurityKeyPublicKeyCredentialAssertion,
                #_hasSymbol(key.prf) { prf = key.prf }
+            #endif
             if let prf { reply["prf"] = Passkeys.prfReply(first: prf.first, second: prf.second, enabled: nil) }
             if let blob = (credential as? ASAuthorizationPlatformPublicKeyCredentialAssertion)?.largeBlob {
                 reply["largeBlob"] = Passkeys.largeBlobReply(blob)
@@ -698,9 +704,11 @@ extension Passkeys: ASAuthorizationControllerDelegate, ASAuthorizationController
                 attachment: platform?.attachment == .platform ? "platform" : "cross-platform"
             )
             var prf = platform?.prf
+            #if !YAB_OLD_SDK // Xcode 26.3's macOS 26.2 SDK has no security-key PRF.
             if #available(macOS 26.4, *), prf == nil,
                let key = credential as? ASAuthorizationSecurityKeyPublicKeyCredentialRegistration,
                #_hasSymbol(key.prf) { prf = key.prf }
+            #endif
             if let prf { reply["prf"] = Passkeys.prfReply(first: prf.first, second: prf.second, enabled: prf.isSupported) }
             if let blob = platform?.largeBlob { reply["largeBlob"] = ["supported": blob.isSupported] }
             finish(reply)

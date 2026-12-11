@@ -17,6 +17,7 @@ struct PageTranslationContext {
     let id: String
     let parts: [Part]
 
+    #if !YAB_OLD_SDK // Xcode 26.3's macOS 26.2 SDK has no attributed translation.
     @available(macOS 26.4, *)
     var source: AttributedString {
         var text = AttributedString("")
@@ -70,4 +71,5 @@ struct PageTranslationContext {
               parts.map({ values[$0.id] ?? "" }).joined() == answer.targetText else { return nil }
         return parts.map { ["id": $0.id, "text": values[$0.id] ?? "", "exact": "true", "group": id] }
     }
+    #endif
 }

@@ -1091,15 +1091,18 @@ final class CaptureView: NSView, NSDraggingSource {
             "blocks": blocks.filter { !$0.isHidden }.count,
             "editing": editing,
         ]
-        out["view"] = [
-            "frame": r(frame), "hidden": isHidden, "alpha": alphaValue,
-            "super": superview.map { String(describing: type(of: $0)) } ?? "none",
-            "window": window?.windowNumber ?? -1,
-            "index": superview?.subviews.firstIndex(of: self) ?? -1,
-            "siblings": superview?.subviews.count ?? 0,
-            "layer": layer.map { "\(type(of: $0)) sub=\($0.sublayers?.count ?? 0) op=\($0.opacity) hidden=\($0.isHidden)" } ?? "none",
-            "stage": "\(stage.frame) op=\(stage.opacity) super=\(stage.superlayer != nil)",
-        ]
+        // A key at a time: as one literal, Xcode 26.3's type checker gave up on it.
+        var view: [String: Any] = [:]
+        view["frame"] = r(frame)
+        view["hidden"] = isHidden
+        view["alpha"] = alphaValue
+        view["super"] = superview.map { String(describing: type(of: $0)) } ?? "none"
+        view["window"] = window?.windowNumber ?? -1
+        view["index"] = superview?.subviews.firstIndex(of: self) ?? -1
+        view["siblings"] = superview?.subviews.count ?? 0
+        view["layer"] = layer.map { (one) -> String in "\(type(of: one)) sub=\(one.sublayers?.count ?? 0) op=\(one.opacity) hidden=\(one.isHidden)" } ?? "none"
+        view["stage"] = "\(stage.frame) op=\(stage.opacity) super=\(stage.superlayer != nil)"
+        out["view"] = view
         if let foot { out["foot"] = r(foot.frame) }
         if let bar { out["bar"] = r(bar.frame) }
         if let saver { out["save"] = r(saver.frame) }

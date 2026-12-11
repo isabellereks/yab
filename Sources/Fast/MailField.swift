@@ -340,6 +340,7 @@ extension Browser {
                     + (context.picked > 1 ? [("unselect", "Let the Selection Go", "esc", "xmark")] : [])
             } else if context.picked > 1 {
                 // Rows picked: what is done to all of them at once.
+                // In steps: as one sum, Xcode 26.3's type checker gave up on it.
                 commands += [("done", "Mark Done", key(.mailDone), "yab.check"),
                              ("remind", "Remind Me", key(.mailRemind), "yab.clock"),
                              ("star", "Star", key(.mailStar), "yab.star"),
@@ -350,13 +351,13 @@ extension Browser {
                              ("block", "Block Senders", key(.mailBlock), "yab.person.x"),
                              ("label", "Label\u{2026}", key(.mailLabel), "yab.label"),
                              ("move", "Move To\u{2026}", key(.mailMove), "yab.folder.right")]
-                    + unlabel
-                    + [vip]
-                    + [("unread", "Mark Unread", key(.mailUnread), "yab.mail.dot"),
-                       ("notdone", "Mark Not Done", key(.mailNotDone), "yab.inbox.left")]
-                    // Claude reads them all and says them in the column.
-                    + (MailCenter.agentsAllowed && Agents.ready ? [("summarize", "Summarize", key(.mailSummarize), "yab.doc.spark")] : [])
-                    + [("unselect", "Let the Selection Go", "esc", "xmark")]
+                commands += unlabel
+                commands.append(vip)
+                commands.append(("unread", "Mark Unread", key(.mailUnread), "yab.mail.dot"))
+                commands.append(("notdone", "Mark Not Done", key(.mailNotDone), "yab.inbox.left"))
+                // Claude reads them all and says them in the column.
+                if MailCenter.agentsAllowed && Agents.ready { commands.append(("summarize", "Summarize", key(.mailSummarize), "yab.doc.spark")) }
+                commands.append(("unselect", "Let the Selection Go", "esc", "xmark"))
             } else if !context.thread.isEmpty, context.view != "compose" {
                 let store = MailCenter.shared.engines[context.account]?.store
                 let thread = store?.thread(context.thread)
@@ -368,38 +369,44 @@ extension Browser {
                                  ("maybe", "Answer Maybe", key(.mailMaybe), "yab.calendar.question"),
                                  ("decline", "Decline Invitation", key(.mailDecline), "yab.calendar.x")]
                 }
+                // In steps: as one sum, Xcode 26.3's type checker gave up on it.
                 commands += [("done", "Mark Done", key(.mailDone), "yab.check"),
                              ("remind", "Remind Me", key(.mailRemind), "yab.clock"),
                              ("reply", "Reply", key(.mailReply), "yab.reply"),
                              ("replyall", "Reply All", key(.mailReplyAll), "yab.replyall"),
                              ("forward", "Forward", key(.mailForwardMail), "yab.fwdmail"),
                              ("keep", "Keep", key(.mailKeep), "bookmark")]
-                    + (MailCenter.agentsAllowed && Agents.ready ? [("doit", "Do It", key(.mailDoIt), "agent.face")] : [])
-                    // A long thread open, as the line under ⌘J offers it.
-                    + (MailCenter.agentsAllowed && Agents.ready && context.view == "thread" && MailDesk.shared.messages.count >= 3
-                       ? [("summarize", "Summarize", key(.mailSummarize), "yab.doc.spark")] : [])
-                    + [("unread", "Mark Unread", key(.mailUnread), "yab.mail.dot"),
-                       ("star", labels.contains("STARRED") ? "Unstar" : "Star", key(.mailStar), "yab.star"),
-                       ("trash", labels.contains("TRASH") ? "Move Out of Trash" : "Move to Trash", key(.mailTrash), "trash"),
-                       ("spam", labels.contains("SPAM") ? "Not Spam" : "Mark as Spam", key(.mailSpam), "exclamationmark.shield"),
-                       ("mute", thread?.muted == true ? "Unmute" : "Mute", key(.mailMute), thread?.muted == true ? "speaker.wave.2" : "yab.bell.slash"),
-                       ("label", "Label\u{2026}", key(.mailLabel), "yab.label"),
-                       ("move", "Move To\u{2026}", key(.mailMove), "yab.folder.right")]
-                    + unlabel
-                    + [vip]
-                    // Who wrote it, their domain or its subject, into a split (MailFilters).
-                    + [("addsplit", "Add to Split\u{2026}", "", "yab.inbox.right"),
-                       ("splitfrom", "New Split from This Mail\u{2026}", "", "yab.inbox.plus")]
-                    + (thread.map { !$0.labels.contains("INBOX") } == true
-                       ? [("notdone", "Mark Not Done", key(.mailNotDone), "yab.inbox.left")] : [])
-                    // A list's mail leaves the list; whoever wrote is kept out, the
-                    // address, or everyone at a domain that isn't everyone's.
-                    + (thread?.bulk == true ? [("unsubscribe", "Unsubscribe", key(.mailUnsubscribe), "yab.mail.minus")] : [])
-                    + (writer.map { [("block", "Block " + $0.address, key(.mailBlock), "yab.person.x")] } ?? [])
-                    + (writer.flatMap { MailBlock.domain(of: $0.address, me: store?.me ?? "") }
-                        .map { [("blockdomain", "Block Everyone at " + $0, "", "yab.globe.x")] } ?? [])
-                    // Its words kept to write again (MailSnippets).
-                    + [("savesnippet", "Save as Snippet", "", "yab.doc.plus")]
+                if MailCenter.agentsAllowed && Agents.ready { commands.append(("doit", "Do It", key(.mailDoIt), "agent.face")) }
+                // A long thread open, as the line under ⌘J offers it.
+                if MailCenter.agentsAllowed && Agents.ready && context.view == "thread" && MailDesk.shared.messages.count >= 3 {
+                    commands.append(("summarize", "Summarize", key(.mailSummarize), "yab.doc.spark"))
+                }
+                let starred: Bool = labels.contains("STARRED"), trashed: Bool = labels.contains("TRASH"), spam: Bool = labels.contains("SPAM")
+                let muted: Bool = thread?.muted == true
+                commands.append(("unread", "Mark Unread", key(.mailUnread), "yab.mail.dot"))
+                commands.append(("star", starred ? "Unstar" : "Star", key(.mailStar), "yab.star"))
+                commands.append(("trash", trashed ? "Move Out of Trash" : "Move to Trash", key(.mailTrash), "trash"))
+                commands.append(("spam", spam ? "Not Spam" : "Mark as Spam", key(.mailSpam), "exclamationmark.shield"))
+                commands.append(("mute", muted ? "Unmute" : "Mute", key(.mailMute), muted ? "speaker.wave.2" : "yab.bell.slash"))
+                commands.append(("label", "Label\u{2026}", key(.mailLabel), "yab.label"))
+                commands.append(("move", "Move To\u{2026}", key(.mailMove), "yab.folder.right"))
+                commands += unlabel
+                commands.append(vip)
+                // Who wrote it, their domain or its subject, into a split (MailFilters).
+                commands.append(("addsplit", "Add to Split\u{2026}", "", "yab.inbox.right"))
+                commands.append(("splitfrom", "New Split from This Mail\u{2026}", "", "yab.inbox.plus"))
+                if thread.map({ !$0.labels.contains("INBOX") }) == true {
+                    commands.append(("notdone", "Mark Not Done", key(.mailNotDone), "yab.inbox.left"))
+                }
+                // A list's mail leaves the list; whoever wrote is kept out, the
+                // address, or everyone at a domain that isn't everyone's.
+                if thread?.bulk == true { commands.append(("unsubscribe", "Unsubscribe", key(.mailUnsubscribe), "yab.mail.minus")) }
+                if let writer { commands.append(("block", "Block " + writer.address, key(.mailBlock), "yab.person.x")) }
+                if let domain = writer.flatMap({ MailBlock.domain(of: $0.address, me: store?.me ?? "") }) {
+                    commands.append(("blockdomain", "Block Everyone at " + domain, "", "yab.globe.x"))
+                }
+                // Its words kept to write again (MailSnippets).
+                commands.append(("savesnippet", "Save as Snippet", "", "yab.doc.plus"))
                 // A thread open: its files and links; a chip chosen, what its keys do.
                 if context.view == "thread" {
                     if let chip = MailDesk.shared.chip,

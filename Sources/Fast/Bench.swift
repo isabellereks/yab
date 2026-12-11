@@ -7475,47 +7475,56 @@ final class Bench {
             // page: which panels are up, whether something modal has the
             // app, and every window the app owns.
             let devLog = browser.active?.devLog
-            var out: [String: Any] = [
-                // A local page's sheet and what it has heard (DevMode.swift).
-                "dev": [
-                    "front": browser.devFront != nil, "open": browser.devOpen, "moving": browser.devMoving,
-                    "side": browser.devSide.rawValue, "fitsBeside": DevLook.fitsBeside(browser.devRoomWidth), "bar": browser.barShown,
-                    "errors": devLog?.errors ?? 0, "warnings": devLog?.warnings ?? 0,
-                    "count": devLog?.entries.reduce(0) { $0 + $1.count } ?? 0,
-                    "kinds": devLog?.entries.count ?? 0, "dropped": devLog?.dropped ?? 0,
-                    "entries": devLog?.entries.map { "\($0.text) ×\($0.count)" } ?? [],
-                    "issueFilter": "\(browser.issueFilter)",
-                    "mono": DevMono.current,
-                    "copied": String(Browser.benchCopied.prefix(4000)),
-                    // A long copy's end, where its last line and that line's
-                    // objects are, and how long the whole is.
-                    "copiedEnd": String(Browser.benchCopied.suffix(4000)), "copiedCount": Browser.benchCopied.count,
-                    "requests": devLog?.requests.count ?? 0,
-                    // Each, oldest first: its row's spot is "request <id>" (spots).
-                    "requestList": devLog?.requests.map { ["id": $0.id, "method": $0.method, "url": $0.url, "kind": $0.kind,
-                                                           "sent": $0.sent ?? 0, "headers": $0.headers] as [String: Any] } ?? [],
-                    "failed": devLog?.requests.filter(\.failed).count ?? 0,
-                    // Network as the card's inspector heard it (DevNetBench.swift).
-                    "net": browser.netProbe(),
-                    // Console and the card's shell (DevConsoleBench.swift).
-                    "console": browser.consoleProbe(),
-                    "workbench": browser.workbenchProbe(),
-                    "measure": browser.active?.measuring ?? false,
-                    // Capture's stage (idle, picking, plate, editing).
-                    "capture": browser.capture.stage.rawValue,
-                    // A page that came as JSON, its door and card (JSONView.swift).
-                    "json": browser.jsonProbe(),
-                    // Measure's dock (MeasureDock.swift): what the page told
-                    // it, and the sheet, the note field and Copied.
-                    "measureDock": browser.active.map { tab -> [String: Any] in
+            var out: [String: Any] = [:]
+            // A key at a time: as one literal, Xcode 26.3's type checker gave up on it.
+            // A local page's sheet and what it has heard (DevMode.swift).
+            var dev: [String: Any] = [:]
+            // A key at a time: as one literal, Xcode 26.3's type checker gave up on it.
+            dev["front"] = browser.devFront != nil
+            dev["open"] = browser.devOpen
+            dev["moving"] = browser.devMoving
+            dev["side"] = browser.devSide.rawValue
+            dev["fitsBeside"] = DevLook.fitsBeside(browser.devRoomWidth)
+            dev["bar"] = browser.barShown
+            dev["errors"] = devLog?.errors ?? 0
+            dev["warnings"] = devLog?.warnings ?? 0
+            dev["count"] = devLog?.entries.reduce(0) { $0 + $1.count } ?? 0
+            dev["kinds"] = devLog?.entries.count ?? 0
+            dev["dropped"] = devLog?.dropped ?? 0
+            dev["entries"] = devLog?.entries.map { "\($0.text) ×\($0.count)" } ?? []
+            dev["issueFilter"] = "\(browser.issueFilter)"
+            dev["mono"] = DevMono.current
+            dev["copied"] = String(Browser.benchCopied.prefix(4000))
+            // A long copy's end, where its last line and that line's
+            // objects are, and how long the whole is.
+            dev["copiedEnd"] = String(Browser.benchCopied.suffix(4000))
+            dev["copiedCount"] = Browser.benchCopied.count
+            dev["requests"] = devLog?.requests.count ?? 0
+            // Each, oldest first: its row's spot is "request <id>" (spots).
+            dev["requestList"] = devLog?.requests.map { ["id": $0.id, "method": $0.method, "url": $0.url, "kind": $0.kind,
+                                                           "sent": $0.sent ?? 0, "headers": $0.headers] as [String: Any] } ?? []
+            dev["failed"] = devLog?.requests.filter(\.failed).count ?? 0
+            // Network as the card's inspector heard it (DevNetBench.swift).
+            dev["net"] = browser.netProbe()
+            // Console and the card's shell (DevConsoleBench.swift).
+            dev["console"] = browser.consoleProbe()
+            dev["workbench"] = browser.workbenchProbe()
+            dev["measure"] = browser.active?.measuring ?? false
+            // Capture's stage (idle, picking, plate, editing).
+            dev["capture"] = browser.capture.stage.rawValue
+            // A page that came as JSON, its door and card (JSONView.swift).
+            dev["json"] = browser.jsonProbe()
+            // Measure's dock (MeasureDock.swift): what the page told
+            // it, and the sheet, the note field and Copied.
+            dev["measureDock"] = browser.active.map { tab -> [String: Any] in
                         let model = tab.measureModel
                         return ["details": model.details, "noting": model.noting, "copied": model.copiedNow,
                                 "sel": model.info.sel.map { $0.name as Any } ?? NSNull(), "issues": model.info.issues,
                                 "rows": model.info.rows.count, "rules": model.info.rules.count,
                                 "motion": model.info.motion.count, "pins": model.info.pins.count, "notes": model.info.notes.count]
-                    } ?? [:],
-                    // The card's pane, and WebKit's inspector docked in it.
-                    "pane": { switch browser.devPane {
+                    } ?? [:]
+            // The card's pane, and WebKit's inspector docked in it.
+            dev["pane"] = { switch browser.devPane {
                         case .errors: return "errors"
                         case .warnings: return "warnings"
                         case .network: return "network"
@@ -7531,157 +7540,157 @@ final class Bench {
                         case .recorder: return "recorder"
                         case .webkit(let web): return web.rawValue.lowercased()
                         case .panel(let title): return "panel:" + title
-                    } }(),
-                    "docked": browser.inspectorDock.docked != nil,
-                    "inspected": browser.inspected != nil,
-                    "inspectorInWindow": browser.inspectorDock.docked.flatMap { web -> [Double]? in
+                    } }()
+            dev["docked"] = browser.inspectorDock.docked != nil
+            dev["inspected"] = browser.inspected != nil
+            dev["inspectorInWindow"] = browser.inspectorDock.docked.flatMap { web -> [Double]? in
                         guard let content = web.window?.contentView else { return nil }
                         let r = web.convert(web.bounds, to: nil)
                         return [r.minX, content.bounds.height - r.maxY, r.width, r.height].map(Double.init)
-                    } ?? [],
-                    // WebKit's pane: its own Network is "network" too.
-                    "webkit": browser.devPane.isWebKit,
-                    "panels": browser.devPanels.map(\.title),
-                    "device": browser.active?.device.map { ["name": $0.name, "width": $0.width, "height": $0.height, "ua": $0.userAgent ?? ""] as [String: Any] } ?? [:],
-                    "overrides": browser.active?.devOverrides.map(\.rawValue).sorted() ?? [],
-                    "pageFrame": browser.active?.webKitOnly("WebKit-only bench fixtures", build: false).map { web in [web.frame.minX, web.frame.minY, web.frame.width, web.frame.height, web.superview?.bounds.width ?? 0, web.superview?.bounds.height ?? 0] } ?? [],
-                    "pageInWindow": browser.active?.webKitOnly("WebKit-only bench fixtures", build: false).flatMap { web -> [Double]? in
+                    } ?? []
+            // WebKit's pane: its own Network is "network" too.
+            dev["webkit"] = browser.devPane.isWebKit
+            dev["panels"] = browser.devPanels.map(\.title)
+            dev["device"] = browser.active?.device.map { ["name": $0.name, "width": $0.width, "height": $0.height, "ua": $0.userAgent ?? ""] as [String: Any] } ?? [:]
+            dev["overrides"] = browser.active?.devOverrides.map(\.rawValue).sorted() ?? []
+            dev["pageFrame"] = browser.active?.webKitOnly("WebKit-only bench fixtures", build: false).map { web in [web.frame.minX, web.frame.minY, web.frame.width, web.frame.height, web.superview?.bounds.width ?? 0, web.superview?.bounds.height ?? 0] } ?? []
+            dev["pageInWindow"] = browser.active?.webKitOnly("WebKit-only bench fixtures", build: false).flatMap { web -> [Double]? in
                         guard let content = web.window?.contentView else { return nil }
                         let r = web.convert(web.bounds, to: nil)
                         return [r.minX, content.bounds.height - r.maxY, r.width, r.height].map(Double.init)
-                    } ?? [],
-                    // The card in the window from its top left, where its
-                    // edge was dragged to, and whether it is held now.
-                    "card": [browser.devCard.minX, browser.devCard.minY, browser.devCard.width, browser.devCard.height].map(Double.init),
-                    // A Chromium page in the window from its top left.
-                    "chromiumPage": (browser.active?.builtPage as? ChromiumPage).flatMap { page -> [Double]? in
+                    } ?? []
+            // The card in the window from its top left, where its
+            // edge was dragged to, and whether it is held now.
+            dev["card"] = [browser.devCard.minX, browser.devCard.minY, browser.devCard.width, browser.devCard.height].map(Double.init)
+            // A Chromium page in the window from its top left.
+            dev["chromiumPage"] = (browser.active?.builtPage as? ChromiumPage).flatMap { page -> [Double]? in
                         guard let content = page.window?.contentView else { return nil }
                         let r = page.convert(page.bounds, to: nil)
                         return [r.minX, content.bounds.height - r.maxY, r.width, r.height].map(Double.init)
-                    } ?? [],
-                    // The panel under the card's head, as AppKit has it now.
-                    "paneInWindow": DevKeyClaim.pane(in: BrowserWindows.shared.window(for: browser)),
-                    "dragged": ["height": DevSize.shared.height.map(Double.init) ?? 0, "width": DevSize.shared.width.map(Double.init) ?? 0],
-                    "sizing": browser.devSizing,
-                    // The chat's column beside it: as dragged, and as shown in
-                    // this room (ChatLook.fit).
-                    "chat": ["open": browser.chatOpen, "dragged": Double(browser.chatWidth), "shown": Double(ChatLook.width)],
-                    "appearance": browser.active?.devAppearance ?? "",
-                    "drawer": browser.devDrawer,
-                    "recorder": browser.active.map { tab in ["recording": tab.recorder.recording, "stopping": tab.recorder.stopping, "playing": tab.recorder.playing ?? -1,
+                    } ?? []
+            // The panel under the card's head, as AppKit has it now.
+            dev["paneInWindow"] = DevKeyClaim.pane(in: BrowserWindows.shared.window(for: browser))
+            dev["dragged"] = ["height": DevSize.shared.height.map(Double.init) ?? 0, "width": DevSize.shared.width.map(Double.init) ?? 0]
+            dev["sizing"] = browser.devSizing
+            // The chat's column beside it: as dragged, and as shown in
+            // this room (ChatLook.fit).
+            dev["chat"] = ["open": browser.chatOpen, "dragged": Double(browser.chatWidth), "shown": Double(ChatLook.width)]
+            dev["appearance"] = browser.active?.devAppearance ?? ""
+            dev["drawer"] = browser.devDrawer
+            dev["recorder"] = browser.active.map { tab in ["recording": tab.recorder.recording, "stopping": tab.recorder.stopping, "playing": tab.recorder.playing ?? -1,
                                                              "failed": tab.recorder.failed?.why ?? "",
-                                                             "steps": tab.recorder.steps.map { Recorder.words($0) + " | " + ($0.kind == .navigate ? $0.url : $0.selector) }] as [String: Any] } ?? [:],
-                    "picking": browser.devPicking || browser.active?.webPicking == true,
-                    "detached": browser.devDetached,
-                    "detachedWindow": browser.devFloating.window?.windowNumber ?? 0,
-                    "detachedFrame": browser.devFloating.window.map { [$0.frame.minX, $0.frame.minY, $0.frame.width, $0.frame.height].map(Double.init) } ?? [],
-                    "listening": browser.active?.devListening ?? false,
-                ] as [String: Any],
-                "settings": browser.tuning,
-                "welcome": browser.welcoming,
-                "passwords": browser.fieldShowing && browser.query.place == .passwords,
-                "history": browser.fieldShowing && browser.query.place == .history,
-                "downloads": browser.fieldShowing && browser.query.place == .downloads,
-                "bookmarks": browser.fieldShowing && browser.query.place == .bookmarks,
-                "field": browser.editing,
-                // Asking where to go next, as ⌘T's field, not about the page.
-                "asking": browser.fieldShowing && browser.askingNew,
-                // The page standing under the field with no tab in front.
-                "under": browser.underTab?.address?.absoluteString ?? "",
-                // The field's place and its rows (Mail's commands, its times).
-                "place": browser.fieldShowing ? browser.query.place?.rawValue ?? "" : "",
-                "placeRows": !browser.fieldShowing ? [] : browser.query.place == .mail ? browser.query.offers.map(\.key) : browser.placeItems.map(\.title),
-                "mailMode": browser.query.stock.mail.map { "\($0.mode)" } ?? "",
-                // Each Mail row's end, its keys or its time, as drawn.
-                "placeEnds": !browser.fieldShowing || browser.query.place != .mail ? [] : browser.query.offers.map { offer -> String in
+                                                             "steps": tab.recorder.steps.map { Recorder.words($0) + " | " + ($0.kind == .navigate ? $0.url : $0.selector) }] as [String: Any] } ?? [:]
+            dev["picking"] = browser.devPicking || browser.active?.webPicking == true
+            dev["detached"] = browser.devDetached
+            dev["detachedWindow"] = browser.devFloating.window?.windowNumber ?? 0
+            dev["detachedFrame"] = browser.devFloating.window.map { [$0.frame.minX, $0.frame.minY, $0.frame.width, $0.frame.height].map(Double.init) } ?? []
+            dev["listening"] = browser.active?.devListening ?? false
+            out["dev"] = dev
+            out["settings"] = browser.tuning
+            out["welcome"] = browser.welcoming
+            out["passwords"] = browser.fieldShowing && browser.query.place == .passwords
+            out["history"] = browser.fieldShowing && browser.query.place == .history
+            out["downloads"] = browser.fieldShowing && browser.query.place == .downloads
+            out["bookmarks"] = browser.fieldShowing && browser.query.place == .bookmarks
+            out["field"] = browser.editing
+            // Asking where to go next, as ⌘T's field, not about the page.
+            out["asking"] = browser.fieldShowing && browser.askingNew
+            // The page standing under the field with no tab in front.
+            out["under"] = browser.underTab?.address?.absoluteString ?? ""
+            // The field's place and its rows (Mail's commands, its times).
+            out["place"] = browser.fieldShowing ? browser.query.place?.rawValue ?? "" : ""
+            out["placeRows"] = !browser.fieldShowing ? [] : browser.query.place == .mail ? browser.query.offers.map(\.key) : browser.placeItems.map(\.title)
+            out["mailMode"] = browser.query.stock.mail.map { "\($0.mode)" } ?? ""
+            // Each Mail row's end, its keys or its time, as drawn.
+            out["placeEnds"] = !browser.fieldShowing || browser.query.place != .mail ? [] : browser.query.offers.map { offer -> String in
                     if case .page(let what) = offer.kind, what.hasPrefix("mail:") { return Browser.mailRows[String(what.dropFirst(5))]?.end ?? "" }
                     return ""
-                },
-                // The page's own light or dark, as ⌘L's field wears it.
-                "shade": browser.active?.shade.map { $0 == .dark ? "dark" : "light" } ?? "",
-                "typed": browser.typed,
-                "finding": browser.finding,
-                // The tab under the pointer, as hovering tells it.
-                "pointed": browser.glance.pointed.map { String($0.uuidString.prefix(8)).lowercased() } ?? "",
-                // The tab whose own hovering last said the pointer is on it,
-                // and the tab whose card is up.
-                "heard": browser.glance.heard.map { String($0.uuidString.prefix(8)).lowercased() } ?? "",
-                "glanced": browser.glance.shown.map { String($0.uuidString.prefix(8)).lowercased() } ?? "",
-                // Passkeys: whether this Mac lets yab use them, and what
-                // pages have asked (a test run rehearses, see Passkeys).
-                "passkeyAccess": { switch Passkeys.access {
+                }
+            // The page's own light or dark, as ⌘L's field wears it.
+            out["shade"] = browser.active?.shade.map { $0 == .dark ? "dark" : "light" } ?? ""
+            out["typed"] = browser.typed
+            out["finding"] = browser.finding
+            // The tab under the pointer, as hovering tells it.
+            out["pointed"] = browser.glance.pointed.map { String($0.uuidString.prefix(8)).lowercased() } ?? ""
+            // The tab whose own hovering last said the pointer is on it,
+            // and the tab whose card is up.
+            out["heard"] = browser.glance.heard.map { String($0.uuidString.prefix(8)).lowercased() } ?? ""
+            out["glanced"] = browser.glance.shown.map { String($0.uuidString.prefix(8)).lowercased() } ?? ""
+            // Passkeys: whether this Mac lets yab use them, and what
+            // pages have asked (a test run rehearses, see Passkeys).
+            out["passkeyAccess"] = { switch Passkeys.access {
                     case .authorized: return "authorized"
                     case .denied: return "denied"
                     default: return "notDetermined"
-                } }(),
-                "passkeyAsks": Passkeys.asked,
-                "passkeyLast": Passkeys.last,
-                "passkeyTrail": Passkeys.trail,
-                // Chromium's WebAuthn requests as they came, and the
-                // conditional gets pending (CEF 0127), without credentials.
-                "chromiumWebAuthn": ChromiumWebAuthn.heard,
-                "passkeyConditional": ChromiumWebAuthn.conditionalReport,
-                "fieldWebAuthn": browser.active?.fieldWebAuthn ?? false,
-                // The page's Web Inspector: up, and docked beside the page.
-                "inspector": browser.active?.webKitOnly("WebKit-only bench fixtures", build: false).flatMap(Inspector.of).map { Inspector.asks($0, "isVisible") } ?? false,
-                "inspectorDocked": browser.active?.webKitOnly("WebKit-only bench fixtures", build: false)?.superview?.subviews.contains { String(describing: type(of: $0)).hasPrefix("WKInspector") } ?? false,
-                "suggesting": browser.suggesting != nil,
-                // Whose accounts hang from the sign-in box, and the lit one.
-                "suggestUsers": browser.suggesting?.logins.map(\.user) ?? [],
-                // Every row of the list, any source (ManagerSuggestions.swift).
-                "suggestRows": browser.suggesting?.list.map { ["id": $0.id, "title": $0.title, "detail": $0.detail,
+                } }()
+            out["passkeyAsks"] = Passkeys.asked
+            out["passkeyLast"] = Passkeys.last
+            out["passkeyTrail"] = Passkeys.trail
+            // Chromium's WebAuthn requests as they came, and the
+            // conditional gets pending (CEF 0127), without credentials.
+            out["chromiumWebAuthn"] = ChromiumWebAuthn.heard
+            out["passkeyConditional"] = ChromiumWebAuthn.conditionalReport
+            out["fieldWebAuthn"] = browser.active?.fieldWebAuthn ?? false
+            // The page's Web Inspector: up, and docked beside the page.
+            out["inspector"] = browser.active?.webKitOnly("WebKit-only bench fixtures", build: false).flatMap(Inspector.of).map { Inspector.asks($0, "isVisible") } ?? false
+            out["inspectorDocked"] = browser.active?.webKitOnly("WebKit-only bench fixtures", build: false)?.superview?.subviews.contains { String(describing: type(of: $0)).hasPrefix("WKInspector") } ?? false
+            out["suggesting"] = browser.suggesting != nil
+            // Whose accounts hang from the sign-in box, and the lit one.
+            out["suggestUsers"] = browser.suggesting?.logins.map(\.user) ?? []
+            // Every row of the list, any source (ManagerSuggestions.swift).
+            out["suggestRows"] = browser.suggesting?.list.map { ["id": $0.id, "title": $0.title, "detail": $0.detail,
                                                                "quick": $0.quick, "group": $0.group, "pickable": $0.pickable,
-                                                               "away": $0.away ?? ""] } ?? [],
-                "suggestWidth": browser.suggesting?.spot.width ?? 0,
-                "suggestInsecure": browser.suggesting?.insecure ?? false,
-                "plate": browser.fieldPlate.map { ["badge": $0.badge ?? "", "x": $0.frame.minX, "y": $0.frame.minY] } ?? [:],
-                "agentFilling": browser.agentFilling?.title ?? "",
-                "offer": browser.active?.offer?.login.host ?? "",
-                // The sign-in box under the caret: whose, a frame's too, and where.
-                "fieldOwner": browser.active?.fieldAddress?.host() ?? "",
-                "fieldFramed": browser.active?.fieldFrame != nil,
-                "fieldSpot": browser.active?.fieldSpot.map { [$0.minX, $0.minY, $0.width, $0.height] } ?? [],
-                "keyWindow": browser.active?.builtPage?.window?.isKeyWindow ?? false,
-                "pageCopy": browser.pageCopy.scriptsBenchState,
-                // Why a box's list does or doesn't hang: offered here, and what the lookup holds.
-                "autofillOffered": browser.active.map { browser.offersAutofill($0) } ?? false,
-                "fieldAddressFull": browser.active?.fieldAddress?.absoluteString ?? "",
-                "fillsPasswords": browser.prefs.fillsPasswords, "usesYabPasswords": browser.prefs.usesYabPasswords,
-                "passwordSavingTakenBy": Extensions.shared.passwordSavingTakenBy ?? "",
-                // Who has sign-in, card and address boxes, and what each
-                // extension asked through chrome.privacy
-                // (docs/password-manager-fields.md).
-                "boxOwner": PasswordManagers.fieldOwner?.name ?? "",
-                "cardOwner": PasswordManagers.walletOwner(cards: true)?.name ?? "",
-                "addressOwner": PasswordManagers.walletOwner(cards: false)?.name ?? "",
-                "privacy": Dictionary(Extensions.shared.installed.map { item in
+                                                               "away": $0.away ?? ""] } ?? []
+            out["suggestWidth"] = browser.suggesting?.spot.width ?? 0
+            out["suggestInsecure"] = browser.suggesting?.insecure ?? false
+            out["plate"] = browser.fieldPlate.map { ["badge": $0.badge ?? "", "x": $0.frame.minX, "y": $0.frame.minY] } ?? [:]
+            out["agentFilling"] = browser.agentFilling?.title ?? ""
+            out["offer"] = browser.active?.offer?.login.host ?? ""
+            // The sign-in box under the caret: whose, a frame's too, and where.
+            out["fieldOwner"] = browser.active?.fieldAddress?.host() ?? ""
+            out["fieldFramed"] = browser.active?.fieldFrame != nil
+            out["fieldSpot"] = browser.active?.fieldSpot.map { [$0.minX, $0.minY, $0.width, $0.height] } ?? []
+            out["keyWindow"] = browser.active?.builtPage?.window?.isKeyWindow ?? false
+            out["pageCopy"] = browser.pageCopy.scriptsBenchState
+            // Why a box's list does or doesn't hang: offered here, and what the lookup holds.
+            out["autofillOffered"] = browser.active.map { browser.offersAutofill($0) } ?? false
+            out["fieldAddressFull"] = browser.active?.fieldAddress?.absoluteString ?? ""
+            out["fillsPasswords"] = browser.prefs.fillsPasswords
+            out["usesYabPasswords"] = browser.prefs.usesYabPasswords
+            out["passwordSavingTakenBy"] = Extensions.shared.passwordSavingTakenBy ?? ""
+            // Who has sign-in, card and address boxes, and what each
+            // extension asked through chrome.privacy
+            // (docs/password-manager-fields.md).
+            out["boxOwner"] = PasswordManagers.fieldOwner?.name ?? ""
+            out["cardOwner"] = PasswordManagers.walletOwner(cards: true)?.name ?? ""
+            out["addressOwner"] = PasswordManagers.walletOwner(cards: false)?.name ?? ""
+            out["privacy"] = Dictionary(Extensions.shared.installed.map { item in
                     (item.name, Extensions.settings(for: item.id).filter { $0.key.hasPrefix("privacy.") }.mapValues { "\($0)" })
-                }, uniquingKeysWith: { a, _ in a }),
-                "walletRows": browser.walletList.map { list in list.cards.count + list.addresses.count } ?? 0,
-                "walletUp": browser.walletList != nil,
-                "suggestLit": browser.lit ?? -1,
-                // The codes hanging from a box that asks for one (MailCodes).
-                "codes": browser.codeList?.codes.map { ["code": $0.code, "from": $0.from, "source": "\($0.source)", "mine": $0.mine] } ?? [],
-                "codeLit": browser.codeLit ?? -1,
-                "codeTexts": browser.codeList?.texts ?? false,
-                "codeTextsShown": MailCodes.TextsRow.shown,
-                "textsReadable": MailCodes.textsReadable,
-                "offering": browser.active?.offer.map { $0.parked ? "parked" : "\($0.stage)" } ?? "",
-                // Whose password the card asks about, and whether as an Update.
-                "offerUser": browser.active?.offer?.login.user ?? "",
-                "offerChanged": browser.active?.offer?.changed ?? false,
-                "modal": NSApp.modalWindow.map { "\(type(of: $0)) “\($0.title)”" } ?? "",
-                "look": browser.prefs.look.rawValue,
-                "backdrop": browser.prefs.backdrop.rawValue,
-                "swatch": browser.prefs.swatch.rawValue,
-                "custom": browser.prefs.backdropColor.hex,
-                "sidebar": browser.prefs.sidebar,
-                "flank": browser.prefs.sideFlank.rawValue,
-                "appearance": NSApp.appearance?.name.rawValue ?? "system",
-                // What the app is drawn in once the Mac's has been taken in.
-                "effectiveAppearance": NSApp.effectiveAppearance.name.rawValue,
-                "key": NSApp.keyWindow.map { "\(type(of: $0)) “\($0.title)”" } ?? "",
-            ]
+                }, uniquingKeysWith: { a, _ in a })
+            out["walletRows"] = browser.walletList.map { list in list.cards.count + list.addresses.count } ?? 0
+            out["walletUp"] = browser.walletList != nil
+            out["suggestLit"] = browser.lit ?? -1
+            // The codes hanging from a box that asks for one (MailCodes).
+            out["codes"] = browser.codeList?.codes.map { ["code": $0.code, "from": $0.from, "source": "\($0.source)", "mine": $0.mine] } ?? []
+            out["codeLit"] = browser.codeLit ?? -1
+            out["codeTexts"] = browser.codeList?.texts ?? false
+            out["codeTextsShown"] = MailCodes.TextsRow.shown
+            out["textsReadable"] = MailCodes.textsReadable
+            out["offering"] = browser.active?.offer.map { $0.parked ? "parked" : "\($0.stage)" } ?? ""
+            // Whose password the card asks about, and whether as an Update.
+            out["offerUser"] = browser.active?.offer?.login.user ?? ""
+            out["offerChanged"] = browser.active?.offer?.changed ?? false
+            out["modal"] = NSApp.modalWindow.map { "\(type(of: $0)) “\($0.title)”" } ?? ""
+            out["look"] = browser.prefs.look.rawValue
+            out["backdrop"] = browser.prefs.backdrop.rawValue
+            out["swatch"] = browser.prefs.swatch.rawValue
+            out["custom"] = browser.prefs.backdropColor.hex
+            out["sidebar"] = browser.prefs.sidebar
+            out["flank"] = browser.prefs.sideFlank.rawValue
+            out["appearance"] = NSApp.appearance?.name.rawValue ?? "system"
+            // What the app is drawn in once the Mac's has been taken in.
+            out["effectiveAppearance"] = NSApp.effectiveAppearance.name.rawValue
+            out["key"] = NSApp.keyWindow.map { "\(type(of: $0)) “\($0.title)”" } ?? ""
             if Store.testing {
                 out["loginLookupPending"] = browser.loginLookupPending
                 out["fillsPasswords"] = browser.prefs.fillsPasswords

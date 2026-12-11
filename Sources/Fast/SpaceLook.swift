@@ -318,12 +318,14 @@ struct ColorField: View {
 
     var body: some View {
         GeometryReader { geo in
-            let height = max(Self.dot, geo.size.height - (add == nil ? 0 : 28))
-            let travel = CGSize(width: max(1, geo.size.width - Self.dot), height: max(1, height - Self.dot))
-            let center = CGPoint(x: Self.dot / 2 + point.x * travel.width, y: Self.dot / 2 + point.y * travel.height)
-            let centers = following.map {
-                CGPoint(x: Self.dot / 2 + $0.point.x * travel.width,
-                        y: Self.dot / 2 + $0.point.y * travel.height)
+            // Typed, for Xcode 26.3's type checker.
+            let below: CGFloat = add == nil ? 0 : 28
+            let height: CGFloat = max(Self.dot, geo.size.height - below)
+            let travel: CGSize = CGSize(width: max(1, geo.size.width - Self.dot), height: max(1, height - Self.dot))
+            let half: CGFloat = Self.dot / 2
+            let center: CGPoint = CGPoint(x: half + point.x * travel.width, y: half + point.y * travel.height)
+            let centers: [CGPoint] = following.map { (one) -> CGPoint in
+                CGPoint(x: half + one.point.x * travel.width, y: half + one.point.y * travel.height)
             }
             ZStack(alignment: .topLeading) {
                 // Printed no paler or deeper than reads: a light gray picked
@@ -343,15 +345,7 @@ struct ColorField: View {
                         // Added: out of the dot it splits from, under it.
                         // Put by a preset: there at once. Taken: gone at once.
                         .zIndex(from == nil ? 0 : -1)
-                        .transition(.asymmetric(
-                            insertion: from.map { from in
-                                AnyTransition.modifier(
-                                    active: Emerge(offset: CGSize(width: Self.dot / 2 + from.x * travel.width - centers[index].x,
-                                                                  height: Self.dot / 2 + from.y * travel.height - centers[index].y),
-                                                   scale: 0.75),
-                                    identity: Emerge(offset: .zero, scale: 1))
-                            } ?? AnyTransition.opacity.animation(nil),
-                            removal: AnyTransition.opacity.animation(nil)))
+                        .transition(Self.arrival(from: from, travel: travel, to: centers[index]))
                 }
                 Circle()
                     .fill(fill)
@@ -433,6 +427,20 @@ struct ColorField: View {
                 move(CGPoint(x: (point.x + (direction == .increment ? 0.05 : 0.95)).truncatingRemainder(dividingBy: 1), y: point.y))
             }
         }
+    }
+
+    /// A small dot's way in: out of the dot it splits from, under it; put by
+    /// a preset, there at once. Taken: gone at once. Typed steps, apart from
+    /// the body: written there, Xcode 26.3's type checker gave up on it.
+    private static func arrival(from: CGPoint?, travel: CGSize, to center: CGPoint) -> AnyTransition {
+        let gone: AnyTransition = AnyTransition.opacity.animation(nil)
+        guard let from else { return .asymmetric(insertion: gone, removal: gone) }
+        let half: CGFloat = dot / 2
+        let x: CGFloat = half + from.x * travel.width - center.x
+        let y: CGFloat = half + from.y * travel.height - center.y
+        let emerge: AnyTransition = .modifier(active: Emerge(offset: CGSize(width: x, height: y), scale: 0.75),
+                                              identity: Emerge(offset: .zero, scale: 1))
+        return .asymmetric(insertion: emerge, removal: gone)
     }
 
     private func updateCursor() {

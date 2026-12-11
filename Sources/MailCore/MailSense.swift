@@ -707,7 +707,12 @@ public enum MailSense {
         // stranger's mail (a pitch is Other, `refined`): those are read
         // first, and new ones wait for it; everything else the rules have told.
         let waits = { (one: (MailSensed, MailMessage, Bool)) in one.2 && one.0.kind == .person }
-        let order = Array((pending.filter(waits) + pending.filter { !waits($0) } + behind.filter(waits) + behind.filter { !waits($0) }).prefix(40))
+        // In steps: as one sum, Xcode 26.3's type checker gave up on it.
+        var all: [(MailSensed, MailMessage, Bool)] = pending.filter(waits)
+        all += pending.filter { !waits($0) }
+        all += behind.filter(waits)
+        all += behind.filter { !waits($0) }
+        let order = Array(all.prefix(40))
         var holding = Set(pending.filter(waits).prefix(40).map(\.0.thread))
         await ruled?(holding)
         guard model, !order.isEmpty else {

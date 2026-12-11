@@ -171,7 +171,7 @@ enum ThreadsBench {
             NSBezierPath(roundedRect: NSRect(x: 48, y: 44, width: 270, height: 30), xRadius: 15, yRadius: 15).fill()
             NSColor(white: 0, alpha: 0.12).setFill()
             for (index, width) in [1.0, 0.7, 1.0, 0.55, 0.85, 1.0, 0.6].enumerated() {
-                NSBezierPath(roundedRect: NSRect(x: 48, y: 104 + CGFloat(index) * 40, width: (rect.width - 96) * width, height: 18),
+                NSBezierPath(roundedRect: NSRect(x: 48, y: 104 + CGFloat(index) * 40, width: (rect.width - 96) * CGFloat(width), height: 18),
                              xRadius: 9, yRadius: 9).fill()
             }
             return true

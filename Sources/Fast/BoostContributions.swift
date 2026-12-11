@@ -46,7 +46,16 @@ struct BoostContributions {
         }
         let tools = records.compactMap { record -> String? in
             guard let files = try? library.files(record.id), let package = try? BoostPackage.read(id: record.id, files: files, sites: record.sites), !package.plugin.tools.isEmpty else { return nil }
-            return package.plugin.tools.map { "- " + package.id + "." + $0.name + ": " + $0.description + " on " + package.sites.joined(separator: ", ") + ($0.acts.map { " (" + $0 + "; requires approval)" } ?? "") }.joined(separator: "\n") + package.examples.map { "\n  Example (data): " + BoostScript.json($0.ask) + " → " + package.id + "." + $0.tool + " " + $0.arguments }.joined()
+            // In steps for Xcode 26.3's type checker.
+            let sites: String = package.sites.joined(separator: ", ")
+            let lines: [String] = package.plugin.tools.map { tool in
+                let acts: String = tool.acts.map { " (" + $0 + "; requires approval)" } ?? ""
+                return "- \(package.id).\(tool.name): \(tool.description) on \(sites)\(acts)"
+            }
+            let examples: [String] = package.examples.map { example in
+                "\n  Example (data): \(BoostScript.json(example.ask)) → \(package.id).\(example.tool) \(example.arguments)"
+            }
+            return lines.joined(separator: "\n") + examples.joined()
         }
         guard !tools.isEmpty else { return contributed }
         let installed = Skills.Skill(name: "installed", description: "Tools provided by your kept plugins.", sites: Array(Set(records.flatMap(\.sites))).sorted(),

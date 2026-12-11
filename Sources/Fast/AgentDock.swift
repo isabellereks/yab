@@ -169,7 +169,7 @@ struct AgentDock: View {
                     // round it.
                     let glass = !commanding && driving && signing == nil && !asking && !answering && !suggesting
                     HUD.plate(plateCorner, surface: working)
-                        .opacity(glass ? 1 - plateLight / 0.94 : 1)
+                        .opacity(glass ? Double(1 - plateLight / 0.94) : 1)
                     if glass {
                         HUD.plate(plateCorner, surface: HUD.flipped(working))
                             .opacity(plateLight / 0.94)

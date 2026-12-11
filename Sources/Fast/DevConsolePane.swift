@@ -1241,7 +1241,11 @@ struct ConsoleTable: View {
         let body = rows.map { row in [row.name] + columns.map { column in column == "Value" ? Self.text(row) : (row.preview.first?.properties.first(where: { $0.name == column }).map(Self.text) ?? "") } }
         let text: String
         if markdown {
-            text = (["| " + head.joined(separator: " | ") + " |", "|" + head.map { _ in " --- |" }.joined()] + body.map { "| " + $0.joined(separator: " | ") + " |" }).joined(separator: "\n")
+            // In steps for Xcode 26.3's type checker.
+            let top: String = "| " + head.joined(separator: " | ") + " |"
+            let rule: String = "|" + head.map { _ in " --- |" }.joined()
+            let lines: [String] = body.map { (row: [String]) -> String in "| " + row.joined(separator: " | ") + " |" }
+            text = ([top, rule] + lines).joined(separator: "\n")
         } else {
             text = ([head] + body).map { $0.map { "\"" + $0.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }.joined(separator: ",") }.joined(separator: "\n")
         }

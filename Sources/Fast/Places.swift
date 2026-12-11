@@ -402,24 +402,41 @@ extension Browser {
         let snippetsKey: String = place == .snippets ? MailSnippets.shared.all.map { one -> String in
             "\(one.id)\(one.name)\(one.body.hashValue)\(one.uses)\(one.mailOnly)\(one.hotkey)"
         }.joined() : ""
-        let key = ["\(ObjectIdentifier(self))", place.rawValue, typed, "\(query.placeFilter)", "\(loot.version)", active?.address?.host() ?? "",
-                   "\(stock.logins.count).\(stock.cards.count).\(stock.addresses.count).\(stock.asked).\(stock.visits.count)",
-                   "\(stock.shared.count).\(stock.weak.count).\(stock.leaked.count).\(stock.codes.count).\(stock.version).\(stock.wallets?.count ?? -1)",
-                   stock.site ?? "", query.edit.map { $0.new ? $0.title + $0.value("title") : "" } ?? "",
-                   place == .bookmarks ? "\(bookmarks.revision).\(stock.folder?.uuidString ?? "").\(stock.recent)" : "",
-                   place == .chats ? Chats.shared.all.map { "\($0.id)\($0.pinned)\($0.updated.timeIntervalSince1970)" }.joined() : "",
-                   place == .routines ? Routines.shared.all.map { "\($0.id)\($0.name)\($0.when)\($0.off ?? false)\($0.ended?.timeIntervalSince1970 ?? 0)\($0.session ?? "")" }.joined()
-                       + Chats.shared.all.filter { $0.unread == true }.map(\.id).joined() : "",
-                   "\(stock.files.count).\(fileVersion)",
-                   place == .downloads ? "\(FileShelf.shared.version)" : "",
-                   place == .purchases ? "\(Purchases.shared.version)" : "",
-                   snippetsKey,
-                   place == .store ? "\(StoreCatalog.shared.version).\(Boosts.shared.records.count).\(Boosts.shared.records.filter(\.enabled).count)" : "",
-                   // Now's rows come and go, and "in 6m" counts down by the minute.
-                   // A row handed to the agent says where its task stands (Do It).
-                   place == .now ? Hints.shared.queue.map { "\($0.id)\($0.done ?? false)\($0.seen != nil)\(Hints.shared.handedWords($0.id) ?? "")\($0.title)" }.joined() + "\(Int(Hints.now.timeIntervalSince1970 / 60))" : "",
-                   hoard.fetches.map { "\($0.id.hashValue)\($0.failed)\($0.paused)" }.joined(),
-                   hoard.fetches.isEmpty ? "" : "\(Int(CACurrentMediaTime() * 4))"].joined(separator: "|")
+        // Built a part at a time: as one literal, Xcode 26.3's type checker gave up on it.
+        var parts: [String] = []
+        parts.append("\(ObjectIdentifier(self))")
+        parts.append(place.rawValue)
+        parts.append(typed)
+        parts.append("\(query.placeFilter)")
+        parts.append("\(loot.version)")
+        parts.append(active?.address?.host() ?? "")
+        parts.append("\(stock.logins.count).\(stock.cards.count).\(stock.addresses.count).\(stock.asked).\(stock.visits.count)")
+        parts.append("\(stock.shared.count).\(stock.weak.count).\(stock.leaked.count).\(stock.codes.count).\(stock.version).\(stock.wallets?.count ?? -1)")
+        parts.append(stock.site ?? "")
+        parts.append(query.edit.map { (edit) -> String in edit.new ? edit.title + edit.value("title") : "" } ?? "")
+        parts.append(place == .bookmarks ? "\(bookmarks.revision).\(stock.folder?.uuidString ?? "").\(stock.recent)" : "")
+        if place == .chats {
+            parts.append(Chats.shared.all.map { (chat) -> String in "\(chat.id)\(chat.pinned)\(chat.updated.timeIntervalSince1970)" }.joined())
+        } else { parts.append("") }
+        if place == .routines {
+            let routines: String = Routines.shared.all.map { (one) -> String in "\(one.id)\(one.name)\(one.when)\(one.off ?? false)\(one.ended?.timeIntervalSince1970 ?? 0)\(one.session ?? "")" }.joined()
+            let unread: String = Chats.shared.all.filter { $0.unread == true }.map(\.id).joined()
+            parts.append(routines + unread)
+        } else { parts.append("") }
+        parts.append("\(stock.files.count).\(fileVersion)")
+        parts.append(place == .downloads ? "\(FileShelf.shared.version)" : "")
+        parts.append(place == .purchases ? "\(Purchases.shared.version)" : "")
+        parts.append(snippetsKey)
+        parts.append(place == .store ? "\(StoreCatalog.shared.version).\(Boosts.shared.records.count).\(Boosts.shared.records.filter(\.enabled).count)" : "")
+        // Now's rows come and go, and "in 6m" counts down by the minute.
+        // A row handed to the agent says where its task stands (Do It).
+        if place == .now {
+            let rows: String = Hints.shared.queue.map { (hint) -> String in "\(hint.id)\(hint.done ?? false)\(hint.seen != nil)\(Hints.shared.handedWords(hint.id) ?? "")\(hint.title)" }.joined()
+            parts.append(rows + "\(Int(Hints.now.timeIntervalSince1970 / 60))")
+        } else { parts.append("") }
+        parts.append(hoard.fetches.map { (fetch) -> String in "\(fetch.id.hashValue)\(fetch.failed)\(fetch.paused)" }.joined())
+        parts.append(hoard.fetches.isEmpty ? "" : "\(Int(CACurrentMediaTime() * 4))")
+        let key = parts.joined(separator: "|")
         if let memo = Browser.placeMemo, memo.key == key { return memo.items }
         let items = makePlaceItems(place)
         Browser.placeMemo = (key, items)

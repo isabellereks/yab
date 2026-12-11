@@ -436,10 +436,12 @@ enum PostWriter {
             .number: "one striking number", .beforeAfter: "before and after, two short lines", .tip: "a tip to people still on Arc",
             .admit: "a candid admission", .short: "one short line", .moment: "one moment when it did something for them, from the facts",
         ]
-        return "Facts:\n- " + facts.joined(separator: "\n- ")
-            + "\n\nAngle: \(angles[angle] ?? "")."
-            + "\nLink: \(link)"
-            + (avoid.isEmpty ? "" : "\nDon't start like any of these: " + avoid.prefix(60).joined(separator: " | "))
+        // In steps: Xcode 26.3's type checker gave up on it as one sum.
+        var out: String = "Facts:\n- " + facts.joined(separator: "\n- ")
+        out += "\n\nAngle: \(angles[angle] ?? "")."
+        out += "\nLink: \(link)"
+        if !avoid.isEmpty { out += "\nDon't start like any of these: " + avoid.prefix(60).joined(separator: " | ") }
+        return out
     }
 
     /// Nil when no agent is connected, it failed, or what it wrote doesn't fit.

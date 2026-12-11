@@ -220,14 +220,24 @@ final class ChromiumScripts {
                 let (core, id) = try await page.endpoint()
                 let value = try await core.request("scripts.status", params: ["tab": .string(id)])
                 let object = try JSONSerialization.jsonObject(with: JSONEncoder().encode(value))
-                done(["value": object, "features": ["count": self.tab?.count as Any? ?? NSNull(),
-                     "draft": self.tab?.draft ?? false,
-                     "image": self.tab?.pointedImage?.url.absoluteString ?? "",
-                     "link": self.tab?.pointedLink?.url.absoluteString ?? "",
-                     "linkShown": LinkStatus.shared.pointed?.url.absoluteString ?? "", "linkTold": LinkStatus.shared.told,
-                     "hover": ["moved": self.page?.hoverCounts.moved ?? 0, "status": self.page?.hoverCounts.status ?? 0,
-                               "last": self.page?.hoverCounts.last ?? "", "heard": self.page?.hoverCounts.heard ?? [], "admitted": self.page?.hoverAdmitted ?? false,
-                               "echoes": self.page?.hoverCounts.echoes ?? 0, "windowMoves": self.page?.window?.acceptsMouseMovedEvents ?? false]]])
+                // A key at a time: as one literal, Xcode 26.3's type checker gave up on it.
+                var hover: [String: Any] = [:]
+                hover["moved"] = self.page?.hoverCounts.moved ?? 0
+                hover["status"] = self.page?.hoverCounts.status ?? 0
+                hover["last"] = self.page?.hoverCounts.last ?? ""
+                hover["heard"] = self.page?.hoverCounts.heard ?? []
+                hover["admitted"] = self.page?.hoverAdmitted ?? false
+                hover["echoes"] = self.page?.hoverCounts.echoes ?? 0
+                hover["windowMoves"] = self.page?.window?.acceptsMouseMovedEvents ?? false
+                var features: [String: Any] = [:]
+                features["count"] = self.tab?.count as Any? ?? NSNull()
+                features["draft"] = self.tab?.draft ?? false
+                features["image"] = self.tab?.pointedImage?.url.absoluteString ?? ""
+                features["link"] = self.tab?.pointedLink?.url.absoluteString ?? ""
+                features["linkShown"] = LinkStatus.shared.pointed?.url.absoluteString ?? ""
+                features["linkTold"] = LinkStatus.shared.told
+                features["hover"] = hover
+                done(["value": object, "features": features])
             } catch { done(["error": String(describing: error)]) }
         }
     }

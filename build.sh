@@ -238,6 +238,9 @@ if [ "$STEP" = "app" ] && [ "$CONFIG" = "release" ] && [ "${YAB_WMO:-}" != 1 ]; 
   OTHER_SCRATCH=".build/dev-optimized-other-arch"
   BUILD_CONFIG="debug"
   SWIFT_ARGS=(-Xswiftc -O)
+  # YAB_SWIFTC_EXTRA: more swiftc flags, space separated, for an older
+  # Xcode (26.3 on Sequoia) whose type checker gives up sooner.
+  for flag in ${YAB_SWIFTC_EXTRA:-}; do SWIFT_ARGS+=(-Xswiftc "$flag"); done
   python3 scripts/runs/build_cache.py prepare-sources "$SCRATCH/source-inputs.json"
   compile -c "$BUILD_CONFIG" --scratch-path "$SCRATCH" "${SWIFT_ARGS[@]}"
   python3 scripts/runs/build_cache.py record-sources "$SCRATCH/source-inputs.json"

@@ -193,9 +193,12 @@ extension PenArt {
 
     /// The color a page's swipe is drawn in, as drawn.
     static func color(_ page: SettingsPage) -> NSColor? {
-        (mark[page.rawValue] ?? mark[name(page)]).map {
-            NSColor(srgbRed: CGFloat($0 >> 16 & 0xff) / 255, green: CGFloat($0 >> 8 & 0xff) / 255,
-                    blue: CGFloat($0 & 0xff) / 255, alpha: 1)
+        (mark[page.rawValue] ?? mark[name(page)]).map { value in
+            // Typed in steps for Xcode 26.3's type checker.
+            let red: CGFloat = CGFloat(value >> 16 & 0xff) / 255
+            let green: CGFloat = CGFloat(value >> 8 & 0xff) / 255
+            let blue: CGFloat = CGFloat(value & 0xff) / 255
+            return NSColor(srgbRed: red, green: green, blue: blue, alpha: 1)
         }
     }
 

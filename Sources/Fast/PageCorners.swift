@@ -240,6 +240,27 @@ enum PageCorners {
             let there = content.convert(content.convertFromLayer(layer.convert(p, to: contentLayer)), to: nil)
             return [Double(there.x), Double(height - there.y)]
         }
+        // One coordinate of a curve at `t`, in typed steps: written out in
+        // the closure below, Xcode 26.3's type checker gave up on it.
+        func line(_ from: CGFloat, _ to: CGFloat, _ t: CGFloat) -> CGFloat {
+            let way: CGFloat = (to - from) * t
+            return from + way
+        }
+        func quad(_ p0: CGFloat, _ c: CGFloat, _ p1: CGFloat, _ t: CGFloat) -> CGFloat {
+            let u: CGFloat = 1 - t
+            let a: CGFloat = u * u * p0
+            let b: CGFloat = 2 * u * t * c
+            let d: CGFloat = t * t * p1
+            return a + b + d
+        }
+        func cubic(_ p0: CGFloat, _ c1: CGFloat, _ c2: CGFloat, _ p1: CGFloat, _ t: CGFloat) -> CGFloat {
+            let u: CGFloat = 1 - t
+            let a: CGFloat = u * u * u * p0
+            let b: CGFloat = 3 * u * u * t * c1
+            let c: CGFloat = 3 * u * t * t * c2
+            let d: CGFloat = t * t * t * p1
+            return a + b + c + d
+        }
         var points: [[Double]] = []
         var last = CGPoint.zero
         var start = CGPoint.zero
@@ -251,23 +272,23 @@ enum PageCorners {
                 points.append(place(last))
             case .addLineToPoint:
                 let to = e.points[0]
-                for i in 1...8 { let t = CGFloat(i) / 8; points.append(place(CGPoint(x: last.x + (to.x - last.x) * t, y: last.y + (to.y - last.y) * t))) }
+                for i in 1...8 {
+                    let t = CGFloat(i) / 8
+                    points.append(place(CGPoint(x: line(last.x, to.x, t), y: line(last.y, to.y, t))))
+                }
                 last = to
             case .addQuadCurveToPoint:
                 let c = e.points[0], to = e.points[1]
                 for i in 1...16 {
-                    let t = CGFloat(i) / 16, u = 1 - t
-                    points.append(place(CGPoint(x: u * u * last.x + 2 * u * t * c.x + t * t * to.x,
-                                                y: u * u * last.y + 2 * u * t * c.y + t * t * to.y)))
+                    let t = CGFloat(i) / 16
+                    points.append(place(CGPoint(x: quad(last.x, c.x, to.x, t), y: quad(last.y, c.y, to.y, t))))
                 }
                 last = to
             case .addCurveToPoint:
                 let c1 = e.points[0], c2 = e.points[1], to = e.points[2]
                 for i in 1...16 {
-                    let t = CGFloat(i) / 16, u = 1 - t
-                    let a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t
-                    points.append(place(CGPoint(x: a * last.x + b * c1.x + c * c2.x + d * to.x,
-                                                y: a * last.y + b * c1.y + c * c2.y + d * to.y)))
+                    let t = CGFloat(i) / 16
+                    points.append(place(CGPoint(x: cubic(last.x, c1.x, c2.x, to.x, t), y: cubic(last.y, c1.y, c2.y, to.y, t))))
                 }
                 last = to
             case .closeSubpath:

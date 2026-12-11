@@ -730,7 +730,7 @@ struct FaceOutline: Shape {
         func arc(_ cx: CGFloat, _ cy: CGFloat, from: Double, to: Double) {
             for step in 0...12 {
                 let a = from + (to - from) * Double(step) / 12
-                points.append(CGPoint(x: cx + r * cos(a), y: cy + r * sin(a)))
+                points.append(CGPoint(x: cx + r * CGFloat(cos(a)), y: cy + r * CGFloat(sin(a))))
             }
         }
         arc(l + r, t + r, from: -.pi / 2, to: -.pi)

@@ -3043,21 +3043,34 @@ final class Floater {
         }
 
         func benchState() -> [String: Any] {
-            scrubber.benchState().merging([
-                "near": near, "shown": Double(surface(close).alphaValue), "playing": playing,
-                "glass_native": glass.values.allSatisfy { $0.usesLiquidGlass },
-                "glass_class": glass.values.first?.usesLiquidGlass == true ? "NSGlassEffectView" : "NSVisualEffectView",
-                "button_frames": Dictionary(uniqueKeysWithValues: [("close", close), ("minimize", minimize), ("return", back), ("pause", pause), ("rewind", rewind), ("forward", forward), ("sound", sound)].map { name, button in
-                    let r = box(button)
-                    return (name, [Double(r.minX), Double(r.minY), Double(r.width), Double(r.height)])
-                }),
-                "muted": muted.map { $0 ? "yes" : "no" } ?? "none", "hovered_buttons": buttons.filter { ($0 as? FloatButton)?.benchLit == true }.count, "tally": tally.alphaValue > 0 ? tallyWords.stringValue : "",
-                "first": window?.firstResponder === self, "waiting": waiting,
-                "wait": waitName, "spinner": waitMark.running, "pause_alpha": Double(surface(pause).alphaValue),
-                "slow_words": !slowWords.isHidden, "fail_words": failure.isHidden ? "" : failTitle.stringValue + " " + failWhy.stringValue,
-                "retry_frame": retryFrame,
-                "subtitle": note.stringValue, "forward_enabled": forward.isEnabled, "rewind_enabled": rewind.isEnabled,
-            ]) { a, _ in a }.merging(benchSpeed()) { a, _ in a }
+            let named: [(String, FloatButton)] = [("close", close), ("minimize", minimize), ("return", back), ("pause", pause), ("rewind", rewind), ("forward", forward), ("sound", sound)]
+            let frames: [(String, [Double])] = named.map { (name: String, button: FloatButton) -> (String, [Double]) in
+                let r = box(button)
+                return (name, [Double(r.minX), Double(r.minY), Double(r.width), Double(r.height)])
+            }
+            var own: [String: Any] = [:]
+            // A key at a time: as one literal, Xcode 26.3's type checker gave up on it.
+            own["near"] = near
+            own["shown"] = Double(surface(close).alphaValue)
+            own["playing"] = playing
+            own["glass_native"] = glass.values.allSatisfy { $0.usesLiquidGlass }
+            own["glass_class"] = glass.values.first?.usesLiquidGlass == true ? "NSGlassEffectView" : "NSVisualEffectView"
+            own["button_frames"] = Dictionary(uniqueKeysWithValues: frames)
+            own["muted"] = muted.map { $0 ? "yes" : "no" } ?? "none"
+            own["hovered_buttons"] = buttons.filter { ($0 as? FloatButton)?.benchLit == true }.count
+            own["tally"] = tally.alphaValue > 0 ? tallyWords.stringValue : ""
+            own["first"] = window?.firstResponder === self
+            own["waiting"] = waiting
+            own["wait"] = waitName
+            own["spinner"] = waitMark.running
+            own["pause_alpha"] = Double(surface(pause).alphaValue)
+            own["slow_words"] = !slowWords.isHidden
+            own["fail_words"] = failure.isHidden ? "" : failTitle.stringValue + " " + failWhy.stringValue
+            own["retry_frame"] = retryFrame
+            own["subtitle"] = note.stringValue
+            own["forward_enabled"] = forward.isEnabled
+            own["rewind_enabled"] = rewind.isEnabled
+            return scrubber.benchState().merging(own) { a, _ in a }.merging(benchSpeed()) { a, _ in a }
         }
 
         @objc private func pressedClose() { onClose?() }

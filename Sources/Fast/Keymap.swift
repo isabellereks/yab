@@ -690,8 +690,13 @@ enum Shortcut {
 
     private static func k(_ key: String, _ flags: NSEvent.ModifierFlags = .command) -> Hotkey { Hotkey(key, flags) }
 
-    static let all: [Group] = [
-        Group(title: "Tabs", items: [
+    static let all: [Group] = makeAll()
+
+    /// A group at a time, in a function checked a statement at a time: as
+    /// one literal, or one closure, Xcode 26.3's type checker gave up on it.
+    private static func makeAll() -> [Group] {
+        var groups: [Group] = []
+        groups.append(Group(title: "Tabs", items: [
             Item(.newWindow, "New window", "opens a new window", k("n")),
             // Arc's ⌃⌘N is New Folder with Tabs here, Finder's and Dia's:
             // no key unless one is chosen (BlankWindow.swift).
@@ -727,14 +732,14 @@ enum Shortcut {
             Item(.closeBefore, "Close tabs before this one", "closes the tabs before this one", nil),
             Item(.closeAfter, "Close tabs after this one", "closes the tabs after this one", nil),
             Item(.mute, "Mute or unmute tab", "mutes the tab", k("m", [.shift, .command])),
-        ] + (1...9).map { n in Item(numbered("tab", n)!, "Go to tab \(n)\(n == 9 ? " (last)" : "")", "goes to tab \(n)", k(String(n))) }),
-        Group(title: "Calls", items: [
+        ] + (1...9).map { n in Item(numbered("tab", n)!, "Go to tab \(n)\(n == 9 ? " (last)" : "")", "goes to tab \(n)", k(String(n))) }))
+        groups.append(Group(title: "Calls", items: [
             Item(.muteCall, "Mute or unmute the call, from any tab", "mutes the call", k("m", [.control, .command])),
             Item(.joinMeeting, "Join the next meeting on your calendar", "joins the next meeting", k("j", [.control, .command])),
             Item(.openMeetingThread, "Open what is open with the next meeting’s people", "opens the meeting’s thread",
                  k("o", [.control, .command])),
-        ]),
-        Group(title: "Address", items: [
+        ]))
+        groups.append(Group(title: "Address", items: [
             Item(.openAddress, "Open address", "opens the address", k("l")),
             Item(.copyAddress, "Copy URL", "copies the page's URL", k("c", [.shift, .command])),
             Item(.copyMarkdownLink, "Copy as a Markdown link", "copies a Markdown link", k("c", [.option, .shift, .command])),
@@ -747,8 +752,8 @@ enum Shortcut {
             // unless one is chosen: the reporter gave Arc's Share ⌃S
             // (register 2675), which no Yab default holds.
             Item(.sharePage, "Share this page", "shares the page", nil),
-        ]),
-        Group(title: "Page", items: [
+        ]))
+        groups.append(Group(title: "Page", items: [
             Item(.back, "Back", "goes back", k("[")),
             Item(.forward, "Forward", "goes forward", k("]")),
             Item(.backArrow, "Back with the arrow", "goes back", k("←")),
@@ -786,8 +791,8 @@ enum Shortcut {
             Item(.peekClose, "Put a peek away", "puts the peek away", Hotkey("esc", [])),
             Item(fixed: [["esc"]], "Put the page back, or close what is open", "puts the page back",
                  holds: [Hotkey("esc", [])]),
-        ]),
-        Group(title: "Window", items: [
+        ]))
+        groups.append(Group(title: "Window", items: [
             Item(.newSmallWindow, "Open a small window from any app", "opens a small window", k("n", [.option, .command])),
             // No key out of the box: every good pair is some app's already
             // (⌥Space ChatGPT's, ⌃Space the input source's).
@@ -828,11 +833,12 @@ enum Shortcut {
             Item(.nextSpace, "Next space", "goes to the next space", k("→", [.control, .command])),
             Item(.previousSpace, "Previous space", "goes to the previous space", k("←", [.control, .command])),
         ] + (1...9).map { n in Item(numbered("space", n)!, "Go to space \(n)", "goes to space \(n)", Hotkey(String(n), .control)) }
-          + (1...9).map { n in Item(numbered("sendSpace", n)!, "Send tab to space \(n)", "sends a tab to space \(n)", Hotkey(String(n), [.control, .shift])) }),
+          + (1...9).map { n in Item(numbered("sendSpace", n)!, "Send tab to space \(n)", "sends a tab to space \(n)", Hotkey(String(n), [.control, .shift])) }))
         // In the order ? lists them too (MailField): moving through mail, what
         // is done to a thread, picking threads, narrowing the list, going to
         // another, writing, then the keys with ⌘.
-        Group(title: "Mail", items: [
+        // In parts: as one sum of lists, Xcode 26.3's type checker gave up on it.
+        var mail: [Item] = [
             Item(.mailOpen, "Open the selected message", "opens the selected message", Hotkey("o", [])),
             Item(.mailNext, "Next Mail item", "goes to the next Mail item", Hotkey("j", [])),
             Item(.mailPrevious, "Previous Mail item", "goes to the previous Mail item", Hotkey("k", [])),
@@ -890,9 +896,11 @@ enum Shortcut {
             Item(fixed: [["⇥"]], "Next list in the Mail column", "goes to the next Mail list", holds: []),
             Item(fixed: [["⇧", "⇥"]], "Previous list in the Mail column", "goes to the previous Mail list", holds: []),
             Item(fixed: [["G"]], "Go to a Mail list, with the key after G", "goes to a Mail list", holds: [Hotkey("g", [])]),
-        ] + MailGo.places.map { place in
+        ]
+        mail += MailGo.places.map { (place) -> Item in
             Item(fixed: [["G"], place.key.caps], "Go to " + place.name, "goes to " + place.name, holds: [])
-        } + [
+        }
+        mail += [
             Item(.mailNew, "Write a new message", "writes a new message", Hotkey("c", [])),
             Item(.mailWriteDraft, "Ask to write an empty reply", "starts writing a Mail reply", Hotkey("space", [])),
             Item(.mailRewrite, "Rewrite a Mail draft", "rewrites a Mail draft", k("j")),
@@ -914,19 +922,21 @@ enum Shortcut {
             Item(.mailBack, "Go back in Mail", "goes back in Mail", k("[")),
             Item(.mailForward, "Go forward in Mail", "goes forward in Mail", k("]")),
             Item(.mailAccountAll, "Show every Mail account", "shows every Mail account", k("0")),
-        ] + (1...9).map { n in Item(numbered("mailAccount", n)!, "Show Mail account \(n)", "shows Mail account \(n)", k(String(n))) }
-          + (1...3).map { n in Item(numbered("mailPick", n)!, "Choose prepared reply \(n)", "chooses prepared reply \(n)", Hotkey(String(n), [])) }),
+        ]
+        mail += (1...9).map { (n: Int) -> Item in Item(numbered("mailAccount", n)!, "Show Mail account \(n)", "shows Mail account \(n)", k(String(n))) }
+        mail += (1...3).map { (n: Int) -> Item in Item(numbered("mailPick", n)!, "Choose prepared reply \(n)", "chooses prepared reply \(n)", Hotkey(String(n), [])) }
+        groups.append(Group(title: "Mail", items: mail))
         // While a draft's words have the keyboard, and only then: anywhere
         // else in mail the same keys are mail's (⌘U is Unsubscribe in the list).
-        Group(title: "Mail Formatting", items: [
+        groups.append(Group(title: "Mail Formatting", items: [
             Item(.mailBold, "Bold the chosen words of a Mail draft", "bolds a Mail draft's words", k("b")),
             Item(.mailItalic, "Italicize the chosen words of a Mail draft", "italicizes a Mail draft's words", k("i")),
             Item(.mailUnderline, "Underline the chosen words of a Mail draft", "underlines a Mail draft's words", k("u")),
             Item(.mailBullets, "Make a bulleted list in a Mail draft", "makes a bulleted list in a Mail draft", k("8", [.shift, .command])),
             Item(.mailNumbers, "Make a numbered list in a Mail draft", "makes a numbered list in a Mail draft", k("7", [.shift, .command])),
             Item(.mailQuote, "Quote lines of a Mail draft", "quotes lines of a Mail draft", k("9", [.shift, .command])),
-        ]),
-        Group(title: "Field", items: [
+        ]))
+        groups.append(Group(title: "Field", items: [
             Item(.spaceDelete, "Delete selected space", "deletes a space", k("⌫")),
             Item(.fieldActions, "Show actions for the selected row", "shows row actions", k("k")),
             Item(.fieldAbout, "Show the About menu", "shows the About menu", k("k", [.shift, .command])),
@@ -956,8 +966,8 @@ enum Shortcut {
             Item(.fieldFavorite, "Add the selected row to Favorites, or remove it", "adds to Favorites", k("f", [.shift, .command])),
             Item(.fieldFavoriteUp, "Move the selected favorite up", "moves a favorite up", k("↑", [.option, .command])),
             Item(.fieldFavoriteDown, "Move the selected favorite down", "moves a favorite down", k("↓", [.option, .command])),
-        ]),
-        Group(title: "Answer", items: [
+        ]))
+        groups.append(Group(title: "Answer", items: [
             Item(.answerSend, "Send an agent draft, or finish its answer", "sends the draft or puts the answer away", k("↩")),
             Item(.answerRewrite, "Rewrite an agent draft", "rewrites the draft", k("r")),
             Item(.answerInsert, "Insert an agent answer", "inserts the answer", k("v", [.command, .shift])),
@@ -966,26 +976,26 @@ enum Shortcut {
             Item(.answerPick1, "Choose answer option 1", "chooses option 1", k("1")),
             Item(.answerPick2, "Choose answer option 2", "chooses option 2", k("2")),
             Item(.answerPick3, "Choose answer option 3", "chooses option 3", k("3")),
-        ]),
-        Group(title: "Field Answer", items: [
+        ]))
+        groups.append(Group(title: "Field Answer", items: [
             Item(.fieldAnswerAgain, "Try a field answer again", "tries the field answer again", k("r")),
             Item(.fieldAnswerModel, "Change a field answer's model", "changes the field answer's model", k("r", [.shift, .command])),
             Item(.fieldAnswerCopy, "Copy a field answer", "copies the field answer", k("c", [.shift, .command])),
             Item(.fieldAnswerTask, "Send a field answer to an agent", "sends the field answer to an agent", k("↩")),
-        ]),
-        Group(title: "Selection", items: [
+        ]))
+        groups.append(Group(title: "Selection", items: [
             Item(.selectionCopy, "Copy an agent selection result", "copies the selection result", k("c")),
             Item(.selectionRetry, "Retry an agent selection", "retries the selection", k("r")),
-        ]),
-        Group(title: "Capture", items: [
+        ]))
+        groups.append(Group(title: "Capture", items: [
             Item(.captureSave, "Save a capture", "saves a capture", k("s")),
             Item(.captureWhole, "Capture the whole page", "captures the whole page", Hotkey("f", [])),
-        ]),
-        Group(title: "Chat", items: [
+        ]))
+        groups.append(Group(title: "Chat", items: [
             Item(.chatDone, "Finish the chat", "finishes the chat", k("↩")),
             Item(.chatDoneKeep, "Finish the chat and keep it open", "finishes and keeps the chat open", k("↩", [.option, .command])),
-        ]),
-        Group(title: "Other Windows", items: [
+        ]))
+        groups.append(Group(title: "Other Windows", items: [
             Item(.callMic, "Toggle call microphone", "toggles the microphone", k("d")),
             Item(.callCamera, "Toggle call camera", "toggles the camera", k("e")),
             Item(.callShare, "Share screen in a call", "shares the screen", nil),
@@ -996,15 +1006,16 @@ enum Shortcut {
             Item(.feedbackSend, "Send feedback", "sends feedback", k("↩")),
             Item(.welcomeBack, "Go back during welcome", "goes back", k("[")),
             Item(.confirmDanger, "Confirm a destructive action", "confirms the action", k("↩")),
-        ] + (1...9).map { n in Item(numbered("agentChoice", n)!, "Choose agent option \(n)", "chooses agent option \(n)", Hotkey(String(n), [])) }),
-        Group(title: "Page Copy", items: [
+        ] + (1...9).map { n in Item(numbered("agentChoice", n)!, "Choose agent option \(n)", "chooses agent option \(n)", Hotkey(String(n), [])) }))
+        groups.append(Group(title: "Page Copy", items: [
             // No keys of their own unless chosen: a bare letter after ⌘A was
             // taken from the page, Gmail's F among them. The pill's parts
             // are pressed instead.
             Item(.pageCopyMarkdown, "Copy selected page as Markdown", "copies Markdown", nil),
             Item(.pageCopyFile, "Save selected page for an agent", "saves the page", nil),
-        ]),
-    ]
+        ]))
+        return groups
+    }
 
     static let items: [Item] = all.flatMap(\.items)
 

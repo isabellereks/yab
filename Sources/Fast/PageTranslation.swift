@@ -539,6 +539,7 @@ final class PageTranslation: ObservableObject {
         guard let request = pending else { return }
         do {
             var remaining = request.items
+            #if !YAB_OLD_SDK // Xcode 26.3's macOS 26.2 SDK has no attributed translation.
             if #available(macOS 26.4, *) {
                 for context in request.contexts {
                     try Task.checkCancellation()
@@ -554,6 +555,7 @@ final class PageTranslation: ObservableObject {
                     }
                 }
             }
+            #endif
             for slice in stride(from: 0, to: remaining.count, by: 40) {
                 try Task.checkCancellation()
                 guard current(request) else { return }

@@ -1796,7 +1796,7 @@ final class ChromiumPage: YabTextCheckingView, PageHandle, PageAudioControl {
                     let z = max(zoom * magnify, 0.01), height = rect.height / z
                     parameters["clip"] = .object(["x": .number(at[0] + rect.minX / z), "y": .number(at[1] + rect.minY / z),
                                                   "width": .number(rect.width / z), "height": .number(height),
-                                                  "scale": .number(min(1, 16_000 / max(height * (window?.backingScaleFactor ?? 2), 1)))])
+                                                  "scale": .number(Double(min(1, 16_000 / max(Double(height) * Double(window?.backingScaleFactor ?? 2), 1))))])
                 }
                 let value = try await core.request("page.snapshot", params: parameters)
                 // Yab's own copy of the scroll lags the page's by a report

@@ -1735,8 +1735,9 @@ struct ContentView: View {
             } }
     }
 
-    var body: some View {
-        let _ = StripRenderMeter.window()
+    /// The window and the skies over it. Apart from `layered` and `body`'s
+    /// watchers: as one chain, Xcode 26.3's type checker gave up on it.
+    private var skies: some View {
         lower
             // An AppKit view over the window, even one let through, is where
             // SwiftUI's accessibility hit test stops: Magnet and VoiceOver
@@ -1748,6 +1749,11 @@ struct ContentView: View {
             // ⇧⌘2's outline, picture and card (Capture.swift): a room kept
             // in the window's own stack, empty and let through until then.
             .overlay { CaptureSkyLayer(capture: browser.capture).ignoresSafeArea() }
+    }
+
+    /// `skies`, and what asks and answers over them.
+    private var layered: some View {
+        skies
             // Picking a model, in the middle of the window over everything.
             .overlay { if let request = browser.modelPicker { ModelPickerLayer(browser: browser, request: request) } }
             // What the page in front is asking: in the middle of it for an
@@ -1765,6 +1771,11 @@ struct ContentView: View {
             // Over everything, panels included: it is only ever up while ⌃
             // is held, and whatever is under it is what you are leaving.
             .overlay { SwitcherPanel(browser: browser, switcher: browser.switcher) }
+    }
+
+    /// `layered`, hearing the app and its windows come and go.
+    private var watching: some View {
+        layered
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
                 // ⌃ may be let go of in another app, where it can't be heard.
                 browser.cancelSwitch()
@@ -1794,6 +1805,11 @@ struct ContentView: View {
             .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) { note in
                 if let window = note.object as? NSWindow { browser.fullscreenSlide(window, started: false) }
             }
+    }
+
+    var body: some View {
+        let _ = StripRenderMeter.window()
+        watching
             .background(WindowSetup(prepare: { LaunchArrival.shared.prepare($0, primary: browser.windowID == nil) }) {
                 window = $0; dress($0)
             })
