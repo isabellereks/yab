@@ -2620,7 +2620,7 @@ struct SideBar: View {
     }
 
     private func newTab(lit: Bool) -> some View {
-        Quiet(icon: "plus", title: "New tab", height: SideBar.row, news: true, lit: lit, prefs: browser.prefs, browser: browser) { browser.newTab() }
+        Quiet(icon: "plus", title: "New Tab", height: SideBar.row, news: true, lit: lit, prefs: browser.prefs, browser: browser) { browser.newTab() }
             // It raises the field: not away and back (Browser.fieldAway).
             .background(ClickZone(away: browser.fieldAway))
             .padding(.bottom, SideBar.gap)
@@ -2944,7 +2944,7 @@ struct PagedSpace: View, Equatable {
 
     /// New Tab, heading today's as in the column.
     private var comingNew: some View {
-        Quiet(icon: "plus", title: "New tab", height: SideBar.row, news: true) {}
+        Quiet(icon: "plus", title: "New Tab", height: SideBar.row, news: true) {}
     }
 
     /// What the coming row draws, in order.
@@ -3853,8 +3853,8 @@ struct SideRow: View {
                         .allowsHitTesting(sounding)
                         .accessibilityHidden(!sounding)
                 }
-                // Six points to the title: with the glyph's own bearing,
-                // the reference has eight visible points after the mark.
+                // The title where every other row's starts (New Tab's, a
+                // folder's), as Arc's: measured beside Arc, 2026-12-06.
                 .padding(.trailing, SideSpeaker.fit.title - SideBar.markGap)
                 // Among tabs that keep everything; a private window's are
                 // all private, said once at its foot.
@@ -4038,7 +4038,7 @@ struct SideSpeaker: View {
     /// own bearing tucked into the gap after the mark (`tuck`), the slot
     /// carried a point back toward it (`shift`), and the room from the
     /// marks to the title (`title`), with the bearing making it Arc's eight.
-    static let fit = (tuck: CGFloat(3), shift: CGFloat(-1), title: CGFloat(6))
+    static var fit: (tuck: CGFloat, shift: CGFloat, title: CGFloat) { (3, -1, SideBar.markGap) }
     static var room: CGFloat { side + SideBar.markGap - fit.tuck }
     static let reveal = Animation.timingCurve(0.42, 0, 0.58, 1, duration: 0.17)
     private static var glyph: CGFloat { SideBar.mark / Glyphs.scale }
