@@ -183,6 +183,18 @@ extension Palette {
         if let tone, tone.glass { return Color(white: tone.scheme == .dark ? 0.98 : 0.1) }
         return tone.map { shades($0).strong } ?? ink
     }
+    /// A space's symbol at the foot of the column, colored as Arc's: the
+    /// space on screen in a vivid shade of the column's color, the others
+    /// in a faint shade of the same hue. With no color worn, on a gray or on
+    /// glass, the ink, and the ink at SpaceSlot's dim for the others.
+    public static func spaceIcon(on tone: Tone?, current: Bool) -> Color {
+        guard let tone, !tone.glass else { return current ? ink : ink.opacity(0.4) }
+        let (_, c, h) = tone.page.oklch
+        guard c > 0.02 else { return current ? ink : ink.opacity(0.4) }
+        guard current else { return shades(tone).faint }
+        let dark = tone.scheme == .dark
+        return Color(nsColor: NSColor(oklch: (dark ? 0.8 : 0.55, min(0.2, max(0.12, c * 2.7)), h)))
+    }
     /// The one under the pointer, likewise.
     public static func hover(on tone: Tone?) -> Color {
         guard let tone else { return hover }

@@ -3124,7 +3124,9 @@ struct SpaceName: View {
         // the name where a title starts and at its size.
         return HStack(spacing: SideBar.markGap) {
             ZStack {
-                SpaceMark(icon: space.icon, size: 11.5)
+                // Arc's size and color: the space's own, vivid (Palette.spaceIcon).
+                SpaceMark(icon: space.icon, size: 15)
+                    .foregroundStyle(Palette.spaceIcon(on: tone, current: true))
                     .opacity(hovering && folds ? 0 : 1)
                 if hovering && folds {
                     // Down while its kept show, to the side once folded, on
@@ -3138,7 +3140,8 @@ struct SpaceName: View {
             Text(space.name).lineLimit(1)
         }
         .font(.system(size: titleSize, weight: .semibold))
-        .foregroundStyle(Palette.muted(on: tone))
+        // Faint, as Arc writes its space's name.
+        .foregroundStyle(Palette.faint(on: tone))
         .padding(.leading, SideBar.inner)
         .padding(.trailing, Self.dots.width + Self.dotsInset + CapsulePlan.gap) // design: the name stops short of the ••• that comes at the row's end
         .frame(maxWidth: .infinity, alignment: .leading)
