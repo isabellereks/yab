@@ -226,9 +226,14 @@ struct NestRow: View {
         let peeks = folders.peeks(nest)
         // A peeking one's end is its minus (FolderUnpeek).
         let closing = nest.today && hovering && !lifted && !naming && !peeks
-        HStack(spacing: SideBar.markGap) {
+        // A group is a header (Nest.group): no mark, its name where the
+        // marks stand, as Arc's tab groups.
+        let group = nest.group
+        HStack(spacing: group ? 0 : SideBar.markGap) {
             Group {
-                if let linked = LinkFolders.mark(nest, in: browser) {
+                if group {
+                    EmptyView()
+                } else if let linked = LinkFolders.mark(nest, in: browser) {
                     // A ⌘-click's: the page's site, as Dia's group wears it,
                     // or of more than one site the emoji its name came with.
                     LinkFolderMark(tab: linked.tab, mark: linked.emoji, landed: nest.renamed == nil ? nest.named : nil, size: SideBar.mark, tint: color)
@@ -243,7 +248,7 @@ struct NestRow: View {
                         .animation(Motion.quick, value: peeks)
                 }
             }
-                .frame(width: SideBar.mark, height: SideBar.mark)
+                .frame(width: group ? 0 : SideBar.mark, height: SideBar.mark)
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) {
                     browser.folderBook.focused = nest.id
@@ -255,9 +260,10 @@ struct NestRow: View {
             } else if nest.unnamed {
                 LinkFolderPlaceholder()
             } else {
-                // A step heavier than a tab's, in the space's deepest shade,
-                // as Arc writes its folders.
-                FadingTitle(text: nest.name, font: .system(size: titleSize, weight: .medium), color: color, clear: 0, fade: 28)
+                // Bold, a step heavier than a tab's medium, in the space's
+                // deepest shade, as Arc writes its folders.
+                // A group's name faint, as Arc writes a group's header.
+                FadingTitle(text: nest.name, font: .system(size: titleSize, weight: .bold), color: group ? Palette.faint(on: tone) : color, clear: 0, fade: 28)
                     .equatable()
                     .modifier(LinkFolderShimmer(landed: nest.renamed == nil ? nest.named : nil))
                     .modifier(RenameReveal(since: nest.renamed, tint: Rename.tint(tone)))
@@ -574,6 +580,10 @@ struct NestMenu: View {
             Button(n == 1 ? "Put Tab to Sleep" : "Put \(n) Tabs to Sleep", mark: "yab.sleepa") { browser.sleep(tabs, byHand: true) }
                 .disabled(!browser.canSleep(tabs, byHand: true))
             Button("Ungroup", mark: "yab.folder.up") { browser.ungroupSearch(nest) }
+            if nest.group {
+                // Arc's Create Folder from a group: one of yours, kept.
+                Button("Make Folder", mark: "yab.folder.plus") { browser.keep(nest, at: browser.tabs.filter(\.kept).count, in: nil) }
+            }
             Button(n == 1 ? "Close Tab" : "Close \(n) Tabs", mark: "yab.tabs.x") { browser.close(tabs) }.shortcut(.closeTab)
         } else if n == 0 {
             if nest.live != nil, browser.prefs.usesLiveFolders {

@@ -82,7 +82,11 @@ final class Nest: ObservableObject, Identifiable {
     @Published var previewTint: FolderTint?
     /// Open: its tabs under it. Shut: only the one on screen, if it is one
     /// of them.
-    @Published var open: Bool
+    @Published var open: Bool {
+        // A group is never shut: its tabs always stand under its header,
+        // as Arc's do. Whatever asks it to shut, it stays open.
+        didSet { if !open, group { open = true } }
+    }
     /// The words searched, for a folder a search gathered (Research.swift):
     /// such a folder is among today's tabs, not the kept. Nil for one you
     /// made.
@@ -184,6 +188,17 @@ final class Nest: ObservableObject, Identifiable {
     /// today's you made. It shuts and sleeps when left alone, goes whole
     /// when tidied, and goes quietly when down to one tab.
     var today: Bool { ordinaryToday || research || fleeting }
+
+    /// One of today's that is a group, not a folder: Tidy's, a meeting's,
+    /// an extension's, a search's, two tabs held together. Drawn as Arc
+    /// draws its tab groups: a header, its name alone, its tabs under it
+    /// as any of today's, never shut (NestRow, ColumnLayout). A folder of
+    /// yours moved below Clear stays a folder.
+    var group: Bool { today && !ordinaryToday }
+
+    /// How many groups it is in, itself included: their depth, which
+    /// indents nothing.
+    var groupDepth: Int { chain.filter(\.group).count }
 
     /// Its folder's id among the others (Folders), an agent's being its
     /// session's.
