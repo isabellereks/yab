@@ -310,14 +310,18 @@ enum ColumnLayout {
                     guard let folder = folders.folder(key) else { continue }
                     let shown = !dustedRows.contains(DrawnRows.folder(folder.id))
                     if let nest = folder.nest {
-                        add(folder.id, .nest(nest, count: folder.members.count, over: folder.over), indent: CGFloat(max(0, nest.depth - 1)) * Folders.indent,
+                        // Groups above it indent nothing (Nest.group).
+                        let above = nest.groupDepth - (nest.group ? 1 : 0)
+                        add(folder.id, .nest(nest, count: folder.members.count, over: folder.over), indent: CGFloat(max(0, nest.depth - 1 - above)) * Folders.indent,
                             shown: shown)
                     } else {
                         add(folder.id, .task(folder, open: folders.isOpen(folder.id)), indent: 0, shown: shown)
                     }
                 }
                 if (place?.shown ?? true), !dusted.contains(tab.id) {
-                    let indent = place == nil ? 0 : CGFloat(place?.depth ?? 0) * Folders.indent
+                    // A group's tabs stand as any of today's (Nest.group).
+                    let grouped = tab.nest?.groupDepth ?? 0
+                    let indent = place == nil ? 0 : CGFloat(max(0, (place?.depth ?? 0) - grouped)) * Folders.indent
                     let folded = shape.folded.contains(tab.id)
                     if joined, let other = browser.partner(of: tab), browser.pair(of: tab.id)?.first == tab.id {
                         add(tab.id.uuidString, .pair(tab, other), indent: indent, folded: folded)
