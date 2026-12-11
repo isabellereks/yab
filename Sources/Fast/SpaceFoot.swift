@@ -351,15 +351,17 @@ struct SpaceSlot: View {
                         }
                 }
                 if hovering || held || (plan.activeIcon && on) {
+                    // In the column's color, vivid, as Arc's space on
+                    // screen (Palette.spaceIcon).
                     SpaceMark(icon: space.icon, size: 12).fixedSize()
-                        .foregroundStyle(Palette.ink)
+                        .foregroundStyle(Palette.spaceIcon(on: tone, current: true))
                 } else if plan.icons, !Spaces.isEmoji(space.icon) {
-                    // A symbol dims as Arc's do: the ink at Arc's strength,
-                    // not the muted words' gray, which on Glass is the ink
-                    // itself and left the space on screen like the rest
-                    // (register #427).
+                    // A symbol dims as Arc's do: a faint shade of the
+                    // column's color; with no color, the ink at Arc's
+                    // strength, not the muted words' gray, which on Glass
+                    // is the ink itself (register #427).
                     SpaceMark(icon: space.icon, size: 12).fixedSize()
-                        .foregroundStyle(Palette.ink.opacity(SpaceSlot.dim))
+                        .foregroundStyle(Palette.spaceIcon(on: tone, current: false))
                 } else if plan.icons {
                     // Gray as Arc's; the space on screen and the one under
                     // the pointer in their own colors.
@@ -367,7 +369,7 @@ struct SpaceSlot: View {
                         .opacity(0.5)
                 } else {
                     Circle()
-                        .fill(on ? Palette.strong(on: tone) : Palette.ink.opacity(SpaceSlot.dim))
+                        .fill(Palette.spaceIcon(on: tone, current: on))
                         .frame(width: on ? 7 : 4, height: on ? 7 : 4)
                         // The old one shrinks to gray as the new one grows,
                         // nothing travels (picked 2026-10-19, artifact

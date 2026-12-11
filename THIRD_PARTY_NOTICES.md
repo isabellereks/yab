@@ -4,8 +4,8 @@ Yab includes software from the following projects, under the licenses below.
 
 ## Ionicons
 
-https://github.com/ionic-team/ionicons. Twenty-five space icon drawings in
-Sources/Fast/SpaceIconArt.swift are Ionicons glyphs, drawn from ionicons.ttf.
+https://github.com/ionic-team/ionicons. Twenty-eight space icon drawings in
+Sources/Fast/SpaceIconArt.swift are Ionicons glyphs, drawn from ionicons.ttf and its SVGs.
 
 ```
 The MIT License (MIT)
